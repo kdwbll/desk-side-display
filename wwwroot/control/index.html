@@ -45,7 +45,7 @@
         <a href="#appearance">歌词外观</a>
         <a href="#music">音乐播放</a>
       </nav>
-      <p class="connection-address">手机浏览器地址 <code>http://127.0.0.1:8765/</code></p>
+      <p class="connection-address" id="adb-phone-address">安卓手机浏览器地址 <code>http://127.0.0.1:8765/</code></p>
       <div class="usb-setup" id="usb-setup" hidden>
         <div id="adb-setup" hidden>
           <p>首次连接需要下载 Android 连接工具。</p>
@@ -56,6 +56,7 @@
         <a href="/licenses/DeskSideDisplay.txt" target="_blank" rel="noopener">项目许可</a>
         <a href="/licenses/dotnet.txt" target="_blank" rel="noopener">运行时许可</a>
         <a href="/licenses/YamlDotNet.txt" target="_blank" rel="noopener">YamlDotNet 许可</a>
+        <a href="/licenses/QRCoder.txt" target="_blank" rel="noopener">QRCoder 许可</a>
         <button id="exit-display" type="button">退出副屏</button>
       </div>
     </aside>
@@ -100,6 +101,21 @@
           <button id="wireless-clear" type="button">移除副屏配对记录</button>
         </form>
         <p class="detail" id="wireless-message" role="status"></p>
+      </details>
+      <details class="timing" id="lan-display" hidden>
+        <summary>iPhone 扫码连接</summary>
+        <p class="detail">让 iPhone 和电脑加入同一个可信 Wi-Fi。开启后，用 iPhone 相机扫码，在 Safari 打开副屏。</p>
+        <form id="lan-display-form" class="actions">
+          <label for="lan-address">电脑的局域网地址</label>
+          <select id="lan-address" required></select>
+          <button id="lan-enable" type="submit">开启扫码连接</button>
+          <button type="button" id="lan-disable" hidden>关闭扫码连接</button>
+        </form>
+        <div id="lan-scan" hidden>
+          <img id="lan-qr" alt="手机副屏配对二维码" width="176" height="176">
+          <button id="lan-copy" type="button">复制配对链接</button>
+        </div>
+        <p class="detail" id="lan-message" role="status"></p>
       </details>
     </section>
     <section id="pages" aria-labelledby="pages-heading">

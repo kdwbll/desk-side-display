@@ -130,6 +130,9 @@ main > section {
 #lyric-defaults input { width: 5.5rem; }
 #wireless-setup form { margin-block: 8px; }
 #wireless-code { width: 6rem; }
+#lan-display form { margin-block: 8px; }
+#lan-scan { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; margin-block: 8px; }
+#lan-qr { border-radius: var(--control-radius); }
 #offset { color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
 button, select, .file-picker, input[type=text], input[type=number] {
   min-height: 36px;

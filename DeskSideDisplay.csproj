@@ -5,7 +5,11 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(DeskSideIPhoneEdition)' == 'true'">
+    <DefineConstants>$(DefineConstants);DESKSIDE_IPHONE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
     <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -24,6 +28,7 @@
     <EmbeddedResource Include="wwwroot\**\*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="LICENSE" LogicalName="web/licenses/DeskSideDisplay.txt" />
     <EmbeddedResource Include="licenses\YamlDotNet.txt" LogicalName="web/licenses/YamlDotNet.txt" />
+    <EmbeddedResource Include="licenses\QRCoder.txt" LogicalName="web/licenses/QRCoder.txt" />
     <EmbeddedResource Include="$(DeskSideRuntimeNotices)" LogicalName="web/licenses/dotnet.txt" />
   </ItemGroup>
 </Project>
