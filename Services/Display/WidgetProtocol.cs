@@ -30,7 +30,12 @@ sealed record WidgetBlock(string Kind, string? Source = null, string? Text = nul
     double? Max = null, WidgetFormat? Format = null, WidgetAction? Action = null,
     bool? HideWhenEmpty = null, string? FileDisplay = null, string? Shape = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Transparency = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DurationSeconds = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DurationSeconds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? PresetSeconds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetFocus? Focus = null);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+sealed record WidgetFocus(
+    int? WorkSeconds = null, int? RestSeconds = null, int? LongRestSeconds = null, int? LongRestEvery = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 sealed record WidgetLayout(int? Columns = null, int? Gap = null, int? Padding = null, string? Align = null,
     bool? FirstPresent = null);
@@ -58,6 +63,7 @@ static class WidgetProtocol
     {
         ["time"] = "text", ["date"] = "text", ["time.second"] = "number", ["time.minute"] = "number",
         ["time.hour"] = "number", ["time.dayprogress"] = "number",
+        ["time.weekprogress"] = "number", ["time.monthprogress"] = "number", ["time.yearprogress"] = "number",
         ["music.title"] = "text", ["music.artist"] = "text", ["music.progress"] = "text",
         ["music.duration"] = "text", ["music.playing"] = "boolean",
         ["music.positionms"] = "number", ["music.durationms"] = "number",
@@ -160,7 +166,8 @@ static class WidgetProtocol
 
     private static bool ValidBlock(WidgetBlock block, int columns)
     {
-        if (block.Kind is not ("text" or "value" or "image" or "files" or "ring" or "progress" or "clock" or "button" or "icon" or "history" or "weather" or "timer") ||
+        if (block.Kind is not ("text" or "value" or "image" or "files" or "ring" or "progress" or "clock" or "button" or "icon" or
+            "history" or "weather" or "timer" or "stopwatch" or "pomodoro" or "calendar") ||
             !ValidTemplate(block.Text, 260) || !ValidTemplate(block.Label, 100) || TooLong(block.Fallback, 80) ||
             TooLong(block.Icon, 30) || block.ValueType is not (null or "text" or "number" or "boolean" or "image" or "files") ||
             block.MaxLength is < 1 or > 2000 || block.Span is < 1 || block.Span > columns ||
@@ -172,7 +179,12 @@ static class WidgetProtocol
             (block.FileDisplay != null && (block.Kind != "files" || block.FileDisplay is not ("icon" or "preview"))) ||
             (block.Shape != null && (block.Kind != "weather" || block.Shape is not ("card" or "round" or "capsule" or "square"))) ||
             (block.Transparency != null && (block.Kind != "weather" || block.Transparency is < 0 or > 100)) ||
-            (block.DurationSeconds != null && (block.Kind != "timer" || block.DurationSeconds is < 1 or > 86400)))
+            (block.DurationSeconds != null && (block.Kind != "timer" || block.DurationSeconds is < 1 or > 86400)) ||
+            (block.PresetSeconds is { } presets && (block.Kind != "timer" || presets.Length is < 1 or > 12 ||
+                presets.Distinct().Count() != presets.Length || presets.Any(seconds => seconds is < 1 or > 86400))) ||
+            (block.Focus is { } focus && (block.Kind != "pomodoro" || focus.WorkSeconds is < 1 or > 10800 ||
+                focus.RestSeconds is < 1 or > 3600 || focus.LongRestSeconds is < 1 or > 7200 ||
+                focus.LongRestEvery is < 0 or > 12)))
             return false;
         if (block.Action != null && (!ValidAction(block.Action) || !ValidBlockAction(block)))
             return false;
@@ -188,7 +200,7 @@ static class WidgetProtocol
             "image" or "files" or "ring" or "progress" or "value" => block.Source != null,
             "history" => block.Source == "clipboard.history",
             "weather" => block.Source == null,
-            "timer" => block.Source == null && block.Action == null,
+            "timer" or "stopwatch" or "pomodoro" or "calendar" => block.Source == null && block.Action == null,
             "button" => ValidAction(block.Action) && (!string.IsNullOrWhiteSpace(block.Text) || !string.IsNullOrWhiteSpace(block.Label)),
             _ => true
         };

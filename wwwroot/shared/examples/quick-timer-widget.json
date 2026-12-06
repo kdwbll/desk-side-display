@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "widget": "desk.quick-timer",
+  "kind": "clock",
+  "name": "快捷计时",
+  "size": "medium",
+  "color": "#cbb2ff",
+  "layout": { "columns": 1, "gap": 4 },
+  "blocks": [{ "kind": "timer", "durationSeconds": 300, "presetSeconds": [60, 180, 300, 600, 900, 1500] }]
+}

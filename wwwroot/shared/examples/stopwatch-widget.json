@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "widget": "desk.stopwatch",
+  "kind": "clock",
+  "name": "秒表",
+  "size": "medium",
+  "color": "#90c9fa",
+  "layout": { "columns": 1, "gap": 4 },
+  "blocks": [{ "kind": "stopwatch" }]
+}

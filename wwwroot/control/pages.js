@@ -14,13 +14,18 @@
     text: '便签', metric: '硬件仪表', shortcut: '键盘快捷键', custom: '自定义'
   };
   const presets = { clock: ['全屏时钟', '时钟'], photo: ['全屏相框', '相框'] };
-  const monitorTiles = [
-    ['desk.disk', 32, 66, 458, 422],
-    ['desk.network', 508, 66, 460, 422],
-    ['desk.volume', 32, 518, 220, 416],
-    ['desk.battery', 270, 518, 220, 416],
-    ['desk.timer', 508, 518, 460, 416]
-  ];
+  const dashboardPresets = {
+    monitor: {
+      name: '桌面监控',
+      tiles: [['desk.disk', 32, 66, 458, 422], ['desk.network', 508, 66, 460, 422],
+        ['desk.volume', 32, 518, 220, 416], ['desk.battery', 270, 518, 220, 416], ['desk.timer', 508, 518, 460, 416]]
+    },
+    focus: {
+      name: '专注桌面',
+      tiles: [['desk.calendar', 32, 54, 458, 574], ['desk.time-progress', 508, 54, 460, 574],
+        ['desk.pomodoro', 32, 657, 458, 289], ['desk.stopwatch', 508, 657, 460, 289]]
+    }
+  };
   const presetSelect = $('page-preset');
   const presetAdd = $('page-add-preset');
   const example = {
@@ -44,8 +49,11 @@
   };
   const sizes = [['small', '小'], ['medium', '中'], ['large', '大']];
   const weatherShapes = [['card', '卡片'], ['round', '圆形'], ['capsule', '胶囊'], ['square', '方形']];
+  const defaultZones = ['Asia/Shanghai', 'Asia/Tokyo', 'Europe/London', 'Europe/Paris', 'America/New_York',
+    'America/Los_Angeles', 'Australia/Sydney', 'UTC'];
   const componentFiles = ['clipboard-widget', 'weather-widget', 'disk-widget', 'network-widget', 'volume-widget',
-    'battery-widget', 'timer-widget'];
+    'battery-widget', 'timer-widget', 'quick-timer-widget', 'stopwatch-widget', 'pomodoro-widget', 'calendar-widget',
+    'time-progress-widget', 'world-clock-widget'];
   const screenshotKeys = [
     ['Win+Shift+S', '区域截图 · Win+Shift+S'],
     ['PrintScreen', '截屏键 · PrintScreen'],
@@ -138,6 +146,27 @@
     return input;
   }
 
+  function timerNumber(parent, name, value, min, max, change) {
+    const label = node('label', '', name);
+    const input = node('input');
+    input.type = 'number';
+    input.min = min;
+    input.max = max;
+    input.step = 1;
+    input.value = value;
+    input.addEventListener('change', () => {
+      if (Number.isInteger(input.valueAsNumber)) {
+        value = Math.max(min, Math.min(max, input.valueAsNumber));
+        change(value);
+      }
+      input.value = value;
+      refreshPreview();
+      save.disabled = !dirty();
+    });
+    label.append(input);
+    parent.append(label);
+  }
+
   function renderOrder() {
     list.replaceChildren(...draft.pages.map((page, index) => {
       const row = node('li');
@@ -163,8 +192,10 @@
     const full = draft.pages.length >= pageLimit;
     $('page-add').disabled = full;
     const available = Object.entries(presets).filter(([id]) => !draft.pages.some(page => page.id === id));
-    if (monitorTiles.every(([id]) => bundled.some(manifest => manifest.widget === id)))
-      available.push(['monitor', ['桌面监控']]);
+    for (const [id, { name, tiles }] of Object.entries(dashboardPresets)) {
+      if (tiles.every(([widget]) => bundled.some(manifest => manifest.widget === widget)))
+        available.push([id, [name]]);
+    }
     const previous = presetSelect.value;
     presetSelect.replaceChildren(new Option('页面预设', ''),
       ...available.map(([id, [label]]) => new Option(label, id)));
@@ -183,7 +214,9 @@
     widgetLayoutEditor.render(preview, page, widget => {
       const tile = widget.manifest?.version === 2 ? widgetV2.make(widget) : make(widget);
       tile.update(previewData);
-      if (widget.type === 'clock') previewClocks.push(tile);
+      if (widget.type === 'clock' || widget.manifest?.version === 2 &&
+        (widgetV2.references(widget.manifest).some(source => /^(time|date)(\.|$)/.test(source)) ||
+          widget.manifest.blocks?.some(block => block.kind === 'calendar' || block.kind === 'clock'))) previewClocks.push(tile);
       if (widget.type === 'music') previewMusic.push(tile);
       return tile.element;
     }, () => {
@@ -374,23 +407,50 @@
     });
     const timers = widget.manifest?.blocks?.filter(block => block.kind === 'timer') ?? [];
     timers.forEach((timer, index) => {
-      const label = node('label', '', '时长（秒）' + (timers.length > 1 ? ' ' + (index + 1) : ''));
-      const input = node('input');
-      input.type = 'number';
-      input.min = 1;
-      input.max = 86400;
-      input.step = 1;
-      input.value = timer.durationSeconds ?? 300;
-      input.addEventListener('change', () => {
-        if (Number.isInteger(input.valueAsNumber))
-          timer.durationSeconds = Math.max(1, Math.min(86400, input.valueAsNumber));
-        input.value = timer.durationSeconds ?? 300;
-        refreshPreview();
-        save.disabled = !dirty();
-      });
-      label.append(input);
-      fields.append(label);
+      const suffix = timers.length > 1 ? ' ' + (index + 1) : '';
+      timerNumber(fields, '时长（秒）' + suffix, timer.durationSeconds ?? 300, 1, 86400,
+        value => { timer.durationSeconds = value; });
+      if (timer.presetSeconds) {
+        const label = node('label', '', '快捷档位（秒，逗号分隔）' + suffix);
+        const input = node('input');
+        input.type = 'text';
+        input.maxLength = 100;
+        input.value = timer.presetSeconds.join(', ');
+        input.addEventListener('change', () => {
+          const values = [...new Set(input.value.split(/[,，\s]+/).filter(Boolean).map(Number))];
+          if (values.length && values.length <= 12 && values.every(value =>
+            Number.isInteger(value) && value >= 1 && value <= 86400)) {
+            timer.presetSeconds = values;
+            refreshPreview();
+            save.disabled = !dirty();
+          }
+          input.value = timer.presetSeconds.join(', ');
+        });
+        label.append(input);
+        fields.append(label);
+      }
     });
+    const focusBlocks = widget.manifest?.blocks?.filter(block => block.kind === 'pomodoro') ?? [];
+    focusBlocks.forEach((block, index) => {
+      const suffix = focusBlocks.length > 1 ? ' ' + (index + 1) : '';
+      for (const [key, name, initial, min, max] of [
+        ['workSeconds', '专注（秒）', 1500, 1, 10800], ['restSeconds', '短休息（秒）', 300, 1, 3600],
+        ['longRestSeconds', '长休息（秒）', 900, 1, 7200], ['longRestEvery', '长休息间隔（轮）', 4, 0, 12]
+      ]) {
+        timerNumber(fields, name + suffix, block.focus?.[key] ?? initial, min, max,
+          value => { (block.focus ??= {})[key] = value; });
+      }
+    });
+    if (widget.manifest?.widget === 'desk.world-clock') {
+      const clocks = widget.manifest.blocks?.filter(block => block.kind === 'value' && block.source === 'time') ?? [];
+      clocks.forEach((clock, index) => {
+        const zone = clock.format?.timeZone ?? widget.manifest.format?.timeZone ?? 'UTC';
+        const choices = [...new Set([zone, ...defaultZones, ...(Intl.supportedValuesOf?.('timeZone') ?? [])])];
+        field(fields, '城市 ' + (index + 1), clock.label ?? '', value => { clock.label = value; }, { max: 40 });
+        field(fields, '时区 ' + (index + 1), zone, value => { (clock.format ??= {}).timeZone = value; },
+          { entries: choices.map(value => [value, value]) });
+      });
+    }
     if (widget.type === 'custom') fields.append(button('编辑组件 JSON', () => {
       replacing = { id: widget.id, page: page.id };
       const manifest = { ...widget.manifest, name: widget.name, color: widget.color, size: widget.size };
@@ -481,8 +541,8 @@
   presetAdd.addEventListener('click', () => {
     const id = presetSelect.value;
     if (draft.pages.length >= pageLimit) return;
-    if (id === 'monitor') {
-      const widgets = monitorTiles.map(([key, x, y, width, height]) => {
+    if (Object.hasOwn(dashboardPresets, id)) {
+      const widgets = dashboardPresets[id].tiles.map(([key, x, y, width, height]) => {
         const manifest = structuredClone(bundled.find(item => item.widget === key));
         return {
           id: crypto.randomUUID(), type: 'custom', name: manifest.name, size: manifest.size, color: manifest.color, manifest,
@@ -572,7 +632,7 @@
   });
   setInterval(() => {
     const now = new Date();
-    for (const tile of previewClocks) tile.update({ now });
+    for (const tile of previewClocks) tile.update({ ...previewData, now });
   }, 1000);
   load();
 })();

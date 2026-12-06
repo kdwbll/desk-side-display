@@ -53,6 +53,15 @@
   font-size: clamp(5px, min(9cqw, 15cqh), 28px);
   padding: min(.75em, 7cqh) min(1em, 8cqw);
 }
+.widget-placed .widget-calendar {
+  --date-size: min(1.6em, 9.5cqh);
+  font-size: min(1em, 7cqh, 7cqw);
+}
+.widget-placed > .widget:is([data-telemetry="desk.calendar"], [data-telemetry="desk.time-progress"]) {
+  font-size: clamp(5px, min(6cqw, 9cqh), 22px);
+  padding-block: min(.55em, 3.2cqh);
+  gap: .35em;
+}
 .widget-placed > .widget-image-card { padding: 0; overflow: hidden; }
 .widget-placed .widget-emoji-value { font-size: min(34cqw, 57cqh, 4.6em); }
 .widget-placed .widget-clock .widget-value { font-size: min(23cqw, 46cqh, 3.4em); }

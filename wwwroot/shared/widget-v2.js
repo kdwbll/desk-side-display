@@ -3,10 +3,13 @@
 window.widgetV2 = (() => {
   const { node, metrics } = deskWidgets;
   const iconBase = new URL('./icons/', document.currentScript.src);
-  const pictureIcons = new Set(['disk', 'network', 'volume', 'battery']);
+  const pictureIcons = new Set(['disk', 'network', 'volume', 'battery', 'calendar-time', 'progress-time',
+    'focus-time', 'stopwatch-time', 'world-time', 'quick-time']);
   const telemetryIcons = new Map([
     ['desk.disk', 'disk'], ['desk.network', 'network'], ['desk.volume', 'volume'],
-    ['desk.battery', 'battery'], ['desk.timer', 'clock']
+    ['desk.battery', 'battery'], ['desk.timer', 'clock'], ['desk.stopwatch', 'stopwatch-time'],
+    ['desk.pomodoro', 'focus-time'], ['desk.calendar', 'calendar-time'], ['desk.time-progress', 'progress-time'],
+    ['desk.world-clock', 'world-time'], ['desk.quick-timer', 'quick-time']
   ]);
   const token = /\{\{([a-z0-9][a-z0-9_-]*(?:\.[a-z0-9_-]+)*)\}\}/g;
   const actionsByTile = new WeakMap();
@@ -18,6 +21,7 @@ window.widgetV2 = (() => {
     ...Object.fromEntries(Object.entries(metrics).map(([id, [, unit]]) => [id, unit])),
     'power.percent': '%', 'volume.percent': '%', 'weather.temperature': '°C', 'weather.feels': '°C',
     'weather.humidity': '%', 'weather.wind': ' km/h',
+    'time.weekprogress': '%', 'time.monthprogress': '%', 'time.yearprogress': '%',
     'network.up': ' B/s', 'network.down': ' B/s', 'music.positionms': ' ms', 'music.durationms': ' ms'
   };
   const serverGroups = new Set(['clipboard', 'notification', 'window', 'volume', 'power', 'network', 'weather', 'api']);
@@ -28,6 +32,7 @@ window.widgetV2 = (() => {
     bounce: [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }]
   };
   const formatters = new Map();
+  const wallClocks = new WeakMap();
 
   function dateFormatter(locale, options) {
     const key = JSON.stringify([locale, options]);
@@ -41,10 +46,19 @@ window.widgetV2 = (() => {
   }
 
   function localClock(now, timeZone) {
-    const options = { timeZone, hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' };
+    let zones = wallClocks.get(now);
+    if (!zones) wallClocks.set(now, zones = new Map());
+    if (zones.has(timeZone)) return zones.get(timeZone);
+    const options = {
+      timeZone, calendar: 'gregory', numberingSystem: 'latn', year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23'
+    };
     const parts = dateFormatter('en-US', options).formatToParts(now);
     const get = name => Number(parts.find(part => part.type === name)?.value) || 0;
-    return { h: get('hour'), m: get('minute'), s: get('second') + now.getMilliseconds() / 1000 };
+    const clock = { year: get('year'), month: get('month') - 1, day: get('day'),
+      h: get('hour'), m: get('minute'), s: get('second') + now.getMilliseconds() / 1000 };
+    zones.set(timeZone, clock);
+    return clock;
   }
 
   function duration(value) {
@@ -62,9 +76,20 @@ window.widgetV2 = (() => {
       timeZone: format.timeZone, dateStyle: format.dateStyle ?? 'full'
     }).format(now);
     if (source.startsWith('time.')) {
-      const { h, m, s } = localClock(now, format.timeZone);
-      return { second: s, minute: m + s / 60, hour: h + m / 60 + s / 3600,
-        dayprogress: ((h * 60 + m) * 60 + s) / 864 }[source.split('.')[1]];
+      const { year, month, day, h, m, s } = localClock(now, format.timeZone);
+      if (source === 'time.second') return s;
+      if (source === 'time.minute') return m + s / 60;
+      if (source === 'time.hour') return h + m / 60 + s / 3600;
+      const time = ((h * 60 + m) * 60 + s) / 86400;
+      if (source === 'time.dayprogress') return time * 100;
+      const stamp = Date.UTC(year, month, day);
+      if (source === 'time.weekprogress') return ((new Date(stamp).getUTCDay() + 6) % 7 + time) * (100 / 7);
+      if (source === 'time.monthprogress')
+        return (day - 1 + time) * (100 / new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
+      const dayMs = 86400000;
+      const elapsedYear = (stamp - Date.UTC(year, 0, 1)) / dayMs + time;
+      const yearDays = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / dayMs;
+      return source === 'time.yearprogress' ? (elapsedYear / yearDays) * 100 : null;
     }
     const music = {
       'music.title': state?.song?.title, 'music.artist': state?.song?.artist, 'music.playing': state?.playing,
@@ -272,10 +297,17 @@ window.widgetV2 = (() => {
         return present;
       } };
     }
-    if (block.kind === 'timer') {
-      const timer = deskTimer.make(block.durationSeconds ?? 300, timerKey && timerKey + ':' + index);
+    if (block.kind === 'timer' || block.kind === 'stopwatch' || block.kind === 'pomodoro') {
+      const key = timerKey && timerKey + ':' + index;
+      const timer = block.kind === 'stopwatch' ? deskTimer.stopwatch(key) : block.kind === 'pomodoro'
+        ? deskTimer.pomodoro(block.focus ?? {}, key) : deskTimer.make(block.durationSeconds ?? 300, key, block.presetSeconds);
       box.append(timer.element);
       return { box, update(context) { updateLabel(context); timer.update(context.now); return true; } };
+    }
+    if (block.kind === 'calendar') {
+      const calendar = makeCalendar(format);
+      box.append(calendar.element);
+      return { box, update(context) { updateLabel(context); calendar.update(context.now); return true; } };
     }
     if (block.kind === 'icon') {
       box.append(makeIcon(block.icon));
@@ -333,6 +365,50 @@ window.widgetV2 = (() => {
     const parts = value.match(/^(.*?)(\s*(?:GiB|MiB\/s|KiB\/s|B\/s|%))$/u);
     if (parts) line.replaceChildren(parts[1], node('span', 'widget-reading-unit', parts[2]));
     else line.textContent = value;
+  }
+
+  function makeCalendar(format) {
+    const element = node('table', 'widget-calendar');
+    const caption = node('caption');
+    const week = node('tr');
+    const head = node('thead');
+    const days = node('tbody');
+    const locale = format.locale ?? 'zh-CN';
+    const weekday = dateFormatter(locale, { weekday: 'narrow', timeZone: 'UTC' });
+    const period = dateFormatter(locale, { year: 'numeric', month: 'long', calendar: 'gregory', timeZone: format.timeZone });
+    for (let i = 0; i < 7; i++) {
+      const cell = node('th', '', weekday.format(new Date(Date.UTC(2024, 0, 1 + i))));
+      cell.scope = 'col';
+      week.append(cell);
+    }
+    head.append(week);
+    element.append(caption, head, days);
+    let lastDate;
+    return { element, update(now) {
+      const { year, month, day } = localClock(now, format.timeZone);
+      const stamp = Date.UTC(year, month, day);
+      if (lastDate === stamp) return;
+      lastDate = stamp;
+      caption.textContent = period.format(now);
+      const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
+      const count = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const rows = [];
+      for (let start = 1 - offset; start <= count; start += 7) {
+        const row = node('tr');
+        for (let n = start; n < start + 7; n++) {
+          const cell = node('td');
+          if (n >= 1 && n <= count) {
+            if (n === day) {
+              cell.setAttribute('aria-current', 'date');
+              cell.append(node('span', 'widget-calendar-today', String(n)));
+            } else cell.textContent = String(n);
+          }
+          row.append(cell);
+        }
+        rows.push(row);
+      }
+      days.replaceChildren(...rows);
+    } };
   }
 
   function historyRow(entry, paste, format) {
@@ -398,6 +474,7 @@ window.widgetV2 = (() => {
     const iconName = telemetryIcons.get(manifest.widget);
     if (iconName) {
       tile.classList.add('widget-telemetry', 'widget-telemetry-' + iconName);
+      tile.dataset.telemetry = manifest.widget;
       const header = node('div', 'widget-telemetry-heading');
       header.append(makeIcon(iconName), title);
       tile.append(header);

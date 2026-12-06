@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "widget": "desk.world-clock",
+  "kind": "clock",
+  "name": "世界时钟",
+  "size": "large",
+  "color": "#9ddac8",
+  "format": { "locale": "zh-CN", "hourCycle": "h23" },
+  "layout": { "columns": 3, "gap": 10 },
+  "blocks": [
+    { "kind": "value", "source": "time", "label": "上海", "format": { "timeZone": "Asia/Shanghai" } },
+    { "kind": "value", "source": "time", "label": "伦敦", "format": { "timeZone": "Europe/London" } },
+    { "kind": "value", "source": "time", "label": "纽约", "format": { "timeZone": "America/New_York" } }
+  ]
+}

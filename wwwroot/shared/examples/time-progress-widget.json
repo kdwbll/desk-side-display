@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "widget": "desk.time-progress",
+  "kind": "clock",
+  "name": "时间进度",
+  "size": "medium",
+  "color": "#b7b8ff",
+  "layout": { "columns": 1, "gap": 6 },
+  "blocks": [
+    { "kind": "progress", "source": "time.dayprogress", "label": "今天", "format": { "unit": "%" } },
+    { "kind": "progress", "source": "time.weekprogress", "label": "本周" },
+    { "kind": "progress", "source": "time.monthprogress", "label": "本月" },
+    { "kind": "progress", "source": "time.yearprogress", "label": "今年" }
+  ]
+}

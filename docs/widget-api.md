@@ -25,7 +25,7 @@
 }
 ```
 
-每个组件最多 12 个块。布局可指定 1–4 列、行列跨度、间距、内边距、字体比例和起始/居中/末尾对齐。类型包括 `text`、`value`、`image`、`files`、`icon`、`ring`、`progress`、`clock`、`button`。各块独立绑数据，允许把多个圆环和表盘放在一起。动态圆环可用 `time.second`、`time.minute`、`time.hour` 或 `time.dayprogress`。
+每个组件最多 12 个块。布局可指定 1–4 列、行列跨度、间距、内边距、字体比例和起始/居中/末尾对齐。类型包括 `text`、`value`、`image`、`files`、`icon`、`ring`、`progress`、`clock`、`button`。各块独立绑数据，允许把多个圆环和表盘放在一起。动态圆环可用 `time.second`、`time.minute` 或 `time.hour`。一天、一周、一月和一年的进度可分别绑定 `time.dayprogress`、`time.weekprogress`、`time.monthprogress` 和 `time.yearprogress`。这些值的范围是 0–100，一周从周一开始。
 
 主题可指定 `light`、`dark` 的背景、前景和强调色，也可启用高对比度。动效支持淡入、脉冲、上移和弹跳，以及可选缓动、时长和循环，系统开启减少动态效果时会停用。日期格式使用 `short`、`medium`、`long`、`full`，时区使用 IANA 名称，时制可选 `h12` 或 `h23`。
 
@@ -90,7 +90,11 @@ v1 导入和已保存的 v1 组件可继续使用。要迁移，可在「编辑�
 
 保存界面时，自定义组件会同步加入 Windows 面板的可复用列表。同一个 `widget` 标识共用一份定义，每次添加会创建独立的组件实例。随附的[天气组件](../wwwroot/shared/examples/weather-widget.json)用 `kind: "weather"` 的布局块，把 `shape` 设为 `card`、`round`、`capsule` 或 `square`。可选的 `transparency` 为 0 到 100 的整数，默认 30。0 为实色，100 为透明。动画来自当前天气与系统的减少动态效果设置。
 
-[倒计时组件](../wwwroot/shared/examples/timer-widget.json)的布局块使用 `kind: "timer"`。`durationSeconds` 的范围为 1–86400，缺省为 300。控制台可直接调整秒数，手机上可开始、暂停和重置。每台设备在本地保存各组件的计时进度。
+[倒计时组件](../wwwroot/shared/examples/timer-widget.json)的布局块使用 `kind: "timer"`。`durationSeconds` 的范围为 1–86400，缺省为 300。控制台可直接调整秒数，手机上可开始、暂停和重置。[快捷计时](../wwwroot/shared/examples/quick-timer-widget.json)通过 `presetSeconds` 声明一键启动档位，也可在控制台编辑。每台设备在本地保存各组件的计时进度。
+
+[秒表](../wwwroot/shared/examples/stopwatch-widget.json)用 `kind: "stopwatch"`，可开始、暂停、记录最近五圈的分段用时和重置。[番茄钟](../wwwroot/shared/examples/pomodoro-widget.json)用 `kind: "pomodoro"`，可用 `focus` 设置专注、短休息、长休息的秒数和长休息间隔。间隔设为 0 时只安排短休息。每段完成后会显示下一段，由用户点击开始。两个组件都在手机浏览器里保存进度。
+
+[月历](../wwwroot/shared/examples/calendar-widget.json)用 `kind: "calendar"` 显示本月并标出今天，支持 `format.timeZone`。[世界时钟](../wwwroot/shared/examples/world-clock-widget.json)用多个 `source: "time"` 块，每块各自设置 IANA 时区。控制台的「专注桌面」预设包含月历、时间进度、番茄钟与秒表。
 
 ## v1 示例
 

@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "widget": "desk.pomodoro",
+  "kind": "clock",
+  "name": "番茄钟",
+  "size": "medium",
+  "color": "#edae87",
+  "layout": { "columns": 1, "gap": 4 },
+  "blocks": [
+    { "kind": "pomodoro", "focus": { "workSeconds": 1500, "restSeconds": 300, "longRestSeconds": 900, "longRestEvery": 4 } }
+  ]
+}

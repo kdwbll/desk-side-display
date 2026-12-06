@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "widget": "desk.calendar",
+  "kind": "clock",
+  "name": "月历",
+  "size": "large",
+  "color": "#9ee2e2",
+  "layout": { "columns": 1, "gap": 4 },
+  "blocks": [{ "kind": "calendar" }]
+}
