@@ -2,6 +2,10 @@ using System.Net;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.FileProviders;
+using QRCoder;
 
 const int displayPort = 8765;
 const int controlPort = 8766;
@@ -12,8 +16,21 @@ var packaged = true;
 #else
 var packaged = false;
 #endif
+#if DESKSIDE_IPHONE
+var iphoneEdition = true;
+#else
+var iphoneEdition = false;
+#endif
 var openControl = packaged || args.Contains("--open-control");
-if (packaged && await OpenExistingControlAsync()) return;
+var instanceName = $@"Local\DeskSideDisplay-{controlPort}-{(iphoneEdition ? "iPhone" : "desktop")}";
+using var showConsole = openControl ? new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + "-Show") : null;
+var firstInstance = true;
+using var consoleInstance = openControl ? new Mutex(false, instanceName, out firstInstance) : null;
+if (!firstInstance)
+{
+    showConsole!.Set();
+    return;
+}
 
 var project = packaged ? AppContext.BaseDirectory : Directory.GetCurrentDirectory();
 var installRoot = packaged ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DeskSideDisplay") : null;
@@ -21,6 +38,7 @@ var nearbyData = Path.Combine(project, ".data");
 var data = installRoot is not null && !Directory.Exists(nearbyData) ? Path.Combine(installRoot, "data") : nearbyData;
 using var adbDownload = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
 var androidTools = new AndroidTools(project, installRoot, adbDownload);
+var lanDisplay = new LanDisplay(data);
 var shortcutCapability = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -33,6 +51,7 @@ builder.WebHost.ConfigureKestrel(options =>
 {
     options.Listen(IPAddress.Loopback, displayPort);
     options.Listen(IPAddress.Loopback, controlPort);
+    options.Configure(lanDisplay.Configuration, reloadOnChange: true);
     options.Limits.MaxRequestBodySize = maxPhotoBytes + 64 * 1024;
 });
 builder.Services.AddSingleton(new PanelSettings(data));
@@ -51,13 +70,19 @@ builder.Services.AddSingleton<MusicPlayers>();
 builder.Services.AddHostedService(service => service.GetRequiredService<MusicPlayers>());
 builder.Services.AddSingleton(service => new UsbBridge(androidTools, displayPort, packaged,
     service.GetRequiredService<IHostApplicationLifetime>(), data));
-builder.Services.AddHostedService(service => service.GetRequiredService<UsbBridge>());
+if (!iphoneEdition) builder.Services.AddHostedService(service => service.GetRequiredService<UsbBridge>());
 
-var app = builder.Build();
+await using var app = builder.Build();
 var widgetSources = app.Services.GetRequiredService<WidgetSources>();
+var webFiles = packaged ? new EmbeddedWebFiles() : app.Environment.WebRootFileProvider;
 app.Use(async (context, next) =>
 {
     var port = context.Connection.LocalPort;
+    if (port == LanDisplay.Port)
+    {
+        await HandleLanRequest(context, next, lanDisplay, webFiles);
+        return;
+    }
     if (context.Request.Host.Port != port || context.Request.Host.Host is not ("127.0.0.1" or "localhost"))
     {
         context.Response.StatusCode = 400;
@@ -83,27 +108,48 @@ app.Use(async (context, next) =>
         return;
     }
 
-    context.Response.Headers.CacheControl = "no-store";
-    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    context.Response.Headers.ContentSecurityPolicy =
-        "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    DisplayHeaders(context);
     await next(context);
 });
-var webFiles = packaged ? new EmbeddedWebFiles() : app.Environment.WebRootFileProvider;
 app.UseStaticFiles(new StaticFileOptions { FileProvider = webFiles });
 
 app.MapGet("/", (HttpContext context) =>
 {
     var page = context.Connection.LocalPort == controlPort ? "control" : "display";
-    var file = webFiles.GetFileInfo($"{page}/index.html");
-    return file.Exists ? Results.Stream(file.CreateReadStream(), "text/html; charset=utf-8") : Results.NotFound();
+    return WebPage(webFiles, $"{page}/index.html");
+});
+
+app.MapGet("/api/lan", (HttpContext context, IServer server) =>
+{
+    if (context.Connection.LocalPort != controlPort) return Results.NotFound();
+    var active = lanDisplay.Current();
+    var ready = active != null && server.Features.Get<IServerAddressesFeature>()?.Addresses.Contains(active.Origin) == true;
+    return Results.Ok(new
+    {
+        networks = LanNetwork.Available().Select(network => new { address = network.Address.ToString(), network.Name }),
+        address = active?.Address,
+        url = ready ? active!.PairingUrl : null
+    });
+});
+
+app.MapPost("/api/lan", (LanSettingsRequest request) => lanDisplay.SetAddress(request.Address)
+    ? Results.NoContent() : Error("请选择一个当前可用的局域网地址。"));
+
+app.MapGet("/api/lan/qr", (HttpContext context) =>
+{
+    if (context.Connection.LocalPort != controlPort || lanDisplay.Current() is not { } active) return Results.NotFound();
+    using var qrData = QRCodeGenerator.GenerateQrCode(active.PairingUrl, QRCodeGenerator.ECCLevel.Q);
+    using var qr = new PngByteQRCode(qrData);
+    return Results.File(qr.GetGraphic(5), "image/png");
 });
 
 if (packaged)
 {
     var updates = new ReleaseUpdates();
     app.MapGet("/api/update", async (HttpContext context) => context.Connection.LocalPort == controlPort
-        ? Results.Ok(new { available = await updates.CheckAsync() }) : Results.NotFound());
+        ? Results.Ok(await updates.CheckAsync()) : Results.NotFound());
+    app.MapPost("/api/update", async (HttpContext context) => context.Connection.LocalPort == controlPort
+        ? Results.Ok(await updates.CheckAsync(refresh: true)) : Results.NotFound());
 
     app.MapPost("/api/usb/install", async (HttpContext context) =>
     {
@@ -202,6 +248,8 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
         availablePresets,
         usb = phone.Status,
         wireless = new { paired = usb.WirelessPaired, phone.Transport },
+        lanDisplay = true,
+        iphoneEdition,
         standalone = packaged,
         state.Status,
         state.CanToggle,
@@ -241,7 +289,7 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
 app.MapGet("/api/pages", (HttpContext context, DisplayPages pages, UsbBridge usb, WidgetSources sources) =>
 {
     var layout = pages.Read();
-    var actionsEnabled = sources.Read().Actions;
+    var actionsEnabled = context.Connection.LocalPort != LanDisplay.Port && sources.Read().Actions;
     var capability = context.Connection.LocalPort == displayPort && (layout.ShortcutsEnabled || actionsEnabled) && usb.Status == "ready"
         ? shortcutCapability : null;
     var clientLayout = context.Connection.LocalPort == controlPort ? layout : layout with { WidgetLibrary = null };
@@ -289,9 +337,11 @@ app.MapPost("/api/widget-notifications", (WidgetNotification message, HttpContex
 app.MapGet("/api/widget-data", async (string page, HttpContext context, DisplayPages pages, WidgetSources sources,
     UsbBridge usb, CancellationToken token) =>
 {
-    if (context.Connection.LocalPort != displayPort || usb.Status != "ready") return Results.StatusCode(403);
+    var lan = context.Connection.LocalPort == LanDisplay.Port;
+    if (!lan && (context.Connection.LocalPort != displayPort || usb.Status != "ready"))
+        return Results.StatusCode(403);
     var displayPage = pages.Read().Pages.FirstOrDefault(item => item.Id == page);
-    return displayPage == null ? Results.NotFound() : Results.Ok(await sources.Sample(displayPage, token));
+    return displayPage == null ? Results.NotFound() : Results.Ok(await sources.Sample(displayPage, token, lan));
 });
 
 app.MapPost("/api/widgets/{id:guid}/action/{trigger}", async (Guid id, string trigger, uint? clipboardVersion, string? historyItem,
@@ -457,38 +507,91 @@ try
 {
     await app.StartAsync();
 }
-catch (IOException) when (packaged)
+catch (IOException) when (openControl)
 {
-    if (!await OpenExistingControlAsync())
-        System.Windows.Forms.MessageBox.Show("无法启动。请检查本机端口 8765 和 8766 是否被其他程序占用。", "桌面副屏");
+    System.Windows.Forms.MessageBox.Show("控制台无法启动。请先退出旧版副屏或另一版本，再重新打开。若问题仍在，请检查端口 8765 和 8766。", "桌面副屏");
     return;
 }
 Console.WriteLine($"Windows 控制面板  {controlUrl}/");
 Console.WriteLine($"Android USB 页面  http://127.0.0.1:{displayPort}/");
-if (openControl) OpenControl();
-await app.WaitForShutdownAsync();
-
-static void OpenControl() => Process.Start(new ProcessStartInfo(controlUrl + "/") { UseShellExecute = true });
-
-static async Task<bool> OpenExistingControlAsync()
+lanDisplay.StartSaved();
+if (showConsole is null)
 {
-    using var probe = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
+    await app.WaitForShutdownAsync();
+}
+else
+{
+    var profile = Path.Combine(installRoot ?? data, "webview2");
+    await DesktopConsole.RunAsync(new Uri(controlUrl + "/"), profile, showConsole, app.Lifetime.ApplicationStopping);
+    await app.StopAsync();
+}
+
+static IResult WebPage(IFileProvider files, string path)
+{
+    var file = files.GetFileInfo(path);
+    return file.Exists ? Results.Stream(file.CreateReadStream(), "text/html; charset=utf-8") : Results.NotFound();
+}
+
+static void DisplayHeaders(HttpContext context)
+{
+    context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers.ContentSecurityPolicy =
+        "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+}
+
+static async Task HandleLanRequest(HttpContext context, RequestDelegate next, LanDisplay bridge, IFileProvider files)
+{
+    DisplayHeaders(context);
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+    if (bridge.AccessFor(context) is not { } access)
     {
-        Timeout = TimeSpan.FromSeconds(1)
-    };
-    try
-    {
-        using var response = await probe.GetAsync(controlUrl + "/");
-        if (!response.IsSuccessStatusCode) return false;
-        var page = await response.Content.ReadAsStringAsync();
-        if (!page.Contains("/control/control.js", StringComparison.Ordinal)) return false;
-        OpenControl();
-        return true;
+        context.Response.StatusCode = 403;
+        return;
     }
-    catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+
+    var path = context.Request.Path;
+    if (HttpMethods.IsPost(context.Request.Method) && path == "/api/lan/pair")
     {
-        return false;
+        if (context.Request.Headers.Origin != access.Origin ||
+            !access.Accepts(context.Request.Headers["X-DeskSide-Lan"].ToString()))
+        {
+            context.Response.StatusCode = 403;
+            return;
+        }
+        context.Response.Cookies.Append(LanDisplay.Cookie, access.Key, new CookieOptions
+        {
+            HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = TimeSpan.FromDays(90), IsEssential = true
+        });
+        context.Response.StatusCode = 204;
+        return;
     }
+    if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+    {
+        context.Response.StatusCode = 403;
+        return;
+    }
+    if (path == "/display/lan-pair.js" || path == "/display/lan-pair.css")
+    {
+        await next(context);
+        return;
+    }
+    if (!access.Accepts(context.Request.Cookies[LanDisplay.Cookie]))
+    {
+        if (path == "/") await WebPage(files, "display/lan-pair.html").ExecuteAsync(context);
+        else context.Response.StatusCode = 401;
+        return;
+    }
+    if (path != "/" && path != "/api/state" && path != "/api/pages" && path != "/api/metrics" &&
+        path != "/api/widget-data" && path != "/media/cover" && path != "/media/wallpaper" &&
+        !path.StartsWithSegments("/media/widgets") && !path.StartsWithSegments("/display") &&
+        !path.StartsWithSegments("/shared"))
+    {
+        context.Response.StatusCode = 404;
+        return;
+    }
+    await next(context);
 }
 
 static IResult ImageResult(ImageBytes? image, string? version) => image != null && version == image.Version
@@ -511,5 +614,6 @@ static IResult Error(string message, int code = 400) =>
 sealed record MusicSourceRequest(string Source);
 sealed record WirelessPairRequest(string Address, string Code);
 sealed record WirelessConnectRequest(string Address);
+sealed record LanSettingsRequest(string? Address);
 sealed record OffsetRequest(string Song, int OffsetMs, int? AtMs = null, string? TimingId = null, string? Source = null,
     bool Reset = false);

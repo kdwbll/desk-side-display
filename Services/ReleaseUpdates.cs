@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 
 sealed record ReleaseNotice(string Version, string Url);
+sealed record ReleaseCheck(string CurrentVersion, ReleaseNotice? Available, bool Failed = false);
 sealed record ReleaseAsset(string Name);
 sealed record GitHubRelease(
     [property: JsonPropertyName("tag_name")] string Tag,
@@ -13,35 +14,36 @@ sealed class ReleaseUpdates
     private const string Repository = "kdwbll/desk-side-display";
     private static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(6) };
     private readonly object gate = new();
-    private Task<ReleaseNotice?>? latest;
+    private Task<ReleaseCheck>? latest;
     private DateTimeOffset checkedAt;
     private readonly string version = typeof(ReleaseUpdates).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+', 2)[0] ?? "";
 
     static ReleaseUpdates() => http.DefaultRequestHeaders.UserAgent.ParseAdd("DeskSideDisplay");
 
-    public Task<ReleaseNotice?> CheckAsync()
+    public Task<ReleaseCheck> CheckAsync(bool refresh = false)
     {
         lock (gate)
         {
             var now = DateTimeOffset.UtcNow;
-            if (latest != null && now - checkedAt < TimeSpan.FromHours(3)) return latest;
+            if (latest != null && (!latest.IsCompleted || (!refresh && now - checkedAt < TimeSpan.FromHours(3))))
+                return latest;
             checkedAt = now;
             return latest = FindAsync();
         }
     }
 
-    private async Task<ReleaseNotice?> FindAsync()
+    private async Task<ReleaseCheck> FindAsync()
     {
         try
         {
             var releases = await http.GetFromJsonAsync<GitHubRelease[]>(
                 $"https://api.github.com/repos/{Repository}/releases?per_page=30");
-            return FindNewer(version, releases ?? []);
+            return new(version, FindNewer(version, releases ?? []));
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
         {
-            return null;
+            return new(version, null, Failed: true);
         }
     }
 

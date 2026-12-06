@@ -24,6 +24,7 @@ try {
 "@ | Set-Content -LiteralPath $targets -Encoding UTF8
     $settings = @(
         "-p:DeskSideSingleFile=true",
+        "-p:DeskSideIPhoneEdition=$($Version -match '-iphone\.[1-9][0-9]*$')",
         "-p:CustomAfterMicrosoftCommonTargets=$targets",
         "-p:DeskSideRuntimeNotices=$notices"
     )

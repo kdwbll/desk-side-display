@@ -88,12 +88,13 @@ sealed class WidgetSources : IDisposable
         }
     }
 
-    public async Task<Dictionary<string, object?>> Sample(DisplayPage page, CancellationToken token)
+    public async Task<Dictionary<string, object?>> Sample(DisplayPage page, CancellationToken token, bool lan = false)
     {
         var manifests = page.Widgets.Where(widget => widget.Type == "custom" && widget.Manifest?.Version == 2)
             .Select(widget => widget.Manifest!).ToArray();
         var requested = manifests.SelectMany(WidgetProtocol.References)
             .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+        if (lan) requested.RemoveWhere(key => WidgetProtocol.Group(key) is not ("weather" or "power" or "volume"));
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         var options = Read();
         var groups = requested.Select(WidgetProtocol.Group).ToHashSet(StringComparer.Ordinal);

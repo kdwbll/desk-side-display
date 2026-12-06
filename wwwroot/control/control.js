@@ -1,6 +1,7 @@
 'use strict';
 
 const usb = document.getElementById('usb');
+const adbPhoneAddress = document.getElementById('adb-phone-address');
 const usbSetup = document.getElementById('usb-setup');
 const adbSetup = document.getElementById('adb-setup');
 const installAdb = document.getElementById('install-adb');
@@ -14,6 +15,15 @@ const wirelessConnect = document.getElementById('wireless-connect');
 const wirelessCode = document.getElementById('wireless-code');
 const wirelessMessage = document.getElementById('wireless-message');
 let changingWireless = false;
+const lanDisplay = document.getElementById('lan-display');
+const lanAddress = document.getElementById('lan-address');
+const lanEnable = document.getElementById('lan-enable');
+const lanDisable = document.getElementById('lan-disable');
+const lanScan = document.getElementById('lan-scan');
+const lanQr = document.getElementById('lan-qr');
+const lanMessage = document.getElementById('lan-message');
+let lanUrl;
+let lanBusy = false;
 const playbackCover = document.getElementById('control-cover');
 playbackCover.addEventListener('load', () => { playbackCover.hidden = false; });
 playbackCover.addEventListener('error', () => { playbackCover.hidden = true; });
@@ -92,8 +102,10 @@ function durationText(milliseconds) {
 function render() {
   const status = state?.control;
   usbSetup.hidden = !status?.standalone;
-  adbSetup.hidden = status?.usb !== 'tools-missing';
-  wirelessSetup.hidden = !status?.wireless;
+  adbSetup.hidden = status?.iphoneEdition || status?.usb !== 'tools-missing';
+  adbPhoneAddress.hidden = status?.iphoneEdition === true;
+  wirelessSetup.hidden = status?.iphoneEdition || !status?.wireless;
+  lanDisplay.hidden = !status?.lanDisplay;
   wirelessConnect.hidden = !status?.wireless?.paired;
   for (const field of wirelessSetup.querySelectorAll('input, button, select')) {
     field.disabled = changingWireless || status?.usb === 'tools-missing';
@@ -115,7 +127,7 @@ function render() {
     musicSourceStatus.textContent = '';
     return;
   }
-  usb.textContent = status.wireless?.transport === 'wifi' && status.usb === 'ready' ?
+  usb.textContent = status.iphoneEdition ? 'iPhone 版' : status.wireless?.transport === 'wifi' && status.usb === 'ready' ?
     'Wi-Fi 已连接' : usbMessages[status.usb] ?? usbMessages.error;
   usb.dataset.connected = String(status.usb === 'ready');
   const coverUrl = state.cover ?? '';
@@ -311,6 +323,69 @@ wirelessConnect.addEventListener('submit', event => {
 });
 document.getElementById('wireless-clear').addEventListener('click', () => {
   changeWireless('clear', undefined, '已移除副屏记录。要取消 Android 的调试授权，请在手机的无线调试页面忘记这台电脑。');
+});
+
+async function refreshLan() {
+  const response = await fetch('/api/lan', { signal: AbortSignal.timeout(4000) });
+  if (!response.ok) throw Error('无法读取局域网连接。');
+  const { networks, address, url } = await response.json();
+  const selected = lanAddress.value || address;
+  lanAddress.replaceChildren(...networks.map(network => new Option(network.name + ' · ' + network.address, network.address)));
+  if (networks.some(network => network.address === selected)) lanAddress.value = selected;
+  lanEnable.disabled = !networks.length;
+  lanDisable.hidden = !address;
+  lanScan.hidden = !url;
+  if (url !== lanUrl) {
+    if (url) lanQr.src = '/api/lan/qr?v=' + Date.now();
+    else lanQr.removeAttribute('src');
+    lanUrl = url;
+  }
+  lanMessage.textContent = url ? '' : address ? '正在开启局域网连接…'
+    : networks.length ? '' : '电脑上没有可用的局域网地址。';
+  return Boolean(address && !url);
+}
+
+async function waitForLan() {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if (!(await refreshLan())) return;
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  lanMessage.textContent = '局域网端口未开启。请检查所选网卡或换一个局域网地址。';
+}
+
+async function changeLan(address) {
+  if (lanBusy) return;
+  lanBusy = true;
+  lanEnable.disabled = lanDisable.disabled = true;
+  try {
+    await send('/api/lan', JSON.stringify({ address }));
+    await waitForLan();
+    if (!address) lanMessage.textContent = '已关闭扫码连接。';
+  } catch (error) {
+    lanEnable.disabled = false;
+    lanMessage.textContent = error.message;
+  } finally {
+    lanBusy = lanDisable.disabled = false;
+  }
+}
+
+lanDisplay.addEventListener('toggle', async () => {
+  if (!lanDisplay.open || lanDisplay.hidden || lanBusy) return;
+  await waitForLan().catch(error => { lanMessage.textContent = error.message; });
+});
+document.getElementById('lan-display-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (lanAddress.value) changeLan(lanAddress.value);
+});
+lanDisable.addEventListener('click', () => changeLan(null));
+document.getElementById('lan-copy').addEventListener('click', async () => {
+  if (!lanUrl) return;
+  try {
+    await navigator.clipboard.writeText(lanUrl);
+    lanMessage.textContent = '已复制配对链接。';
+  } catch {
+    lanMessage.textContent = '复制失败，请用 iPhone 相机扫码。';
+  }
 });
 
 exitDisplay.addEventListener('click', async () => {
