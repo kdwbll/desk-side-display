@@ -19,6 +19,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 [hidden] { display: none !important; }
+.release-update { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.release-update a { color: var(--selected); }
 main {
   width: min(100%, 1480px);
   margin-inline: auto;

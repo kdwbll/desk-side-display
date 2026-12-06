@@ -101,6 +101,10 @@ app.MapGet("/", (HttpContext context) =>
 
 if (packaged)
 {
+    var updates = new ReleaseUpdates();
+    app.MapGet("/api/update", async (HttpContext context) => context.Connection.LocalPort == controlPort
+        ? Results.Ok(new { available = await updates.CheckAsync() }) : Results.NotFound());
+
     app.MapPost("/api/usb/install", async (HttpContext context) =>
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);

@@ -22,6 +22,7 @@
   <script src="/control/widget-layout-editor.js" defer></script>
   <script src="/control/pages.js" defer></script>
   <script src="/control/widget-sources.js" defer></script>
+  <script src="/control/release-updates.js" defer></script>
 </head>
 <body>
   <main>
@@ -32,6 +33,11 @@
       </div>
       <p id="usb" aria-live="polite">正在检查 USB 连接</p>
     </header>
+    <section id="release-update" class="release-update" aria-label="新版本" hidden>
+      <p id="release-update-text" role="status"></p>
+      <a id="release-update-link" target="_blank" rel="noopener noreferrer">前往 GitHub 下载</a>
+      <button id="release-update-dismiss" type="button">稍后</button>
+    </section>
     <aside class="console-rail">
       <nav aria-label="控制面板栏目">
         <a href="#display">手机显示</a>
