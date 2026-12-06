@@ -22,6 +22,7 @@
   <script src="/control/widget-layout-editor.js" defer></script>
   <script src="/control/pages.js" defer></script>
   <script src="/control/widget-sources.js" defer></script>
+  <script src="/control/release-updates.js" defer></script>
 </head>
 <body>
   <main>
@@ -32,6 +33,11 @@
       </div>
       <p id="usb" aria-live="polite">正在检查 USB 连接</p>
     </header>
+    <section id="release-update" class="release-update" aria-label="新版本" hidden>
+      <p id="release-update-text" role="status"></p>
+      <a id="release-update-link" target="_blank" rel="noopener noreferrer">前往 GitHub 下载</a>
+      <button id="release-update-dismiss" type="button">稍后</button>
+    </section>
     <aside class="console-rail">
       <nav aria-label="控制面板栏目">
         <a href="#display">手机显示</a>
@@ -42,7 +48,7 @@
       <p class="connection-address">手机浏览器地址 <code>http://127.0.0.1:8765/</code></p>
       <div class="usb-setup" id="usb-setup" hidden>
         <div id="adb-setup" hidden>
-          <p>首次连接需要下载 Android USB 工具。</p>
+          <p>首次连接需要下载 Android 连接工具。</p>
           <a href="https://developer.android.com/studio/terms" target="_blank" rel="noopener noreferrer">Android SDK 许可协议</a>
           <button id="install-adb" type="button">同意协议并下载</button>
         </div>
@@ -75,6 +81,26 @@
           </label>
         </div>
       </div>
+      <details class="timing" id="wireless-setup" hidden>
+        <summary>通过 Wi-Fi 连接</summary>
+        <p class="detail">让手机和电脑加入同一个 Wi-Fi。手机打开「开发者选项 → 无线调试 → 使用配对码配对设备」，然后点「查找手机」并输入六位配对码。</p>
+        <form class="actions" id="wireless-pair">
+          <button type="button" id="wireless-discover">查找手机</button>
+          <select id="wireless-found" aria-label="选择找到的配对地址" hidden></select>
+          <label for="wireless-pair-address">配对地址</label>
+          <input id="wireless-pair-address" placeholder="192.168.1.20:37001" autocomplete="off" maxlength="21" required>
+          <label for="wireless-code">配对码</label>
+          <input id="wireless-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
+          <button type="submit">配对</button>
+        </form>
+        <form class="actions" id="wireless-connect" hidden>
+          <label for="wireless-connect-address">无线调试主页面的 IP 地址和端口</label>
+          <input id="wireless-connect-address" placeholder="192.168.1.20:41001" autocomplete="off" maxlength="21" required>
+          <button type="submit">手动连接</button>
+          <button id="wireless-clear" type="button">移除副屏配对记录</button>
+        </form>
+        <p class="detail" id="wireless-message" role="status"></p>
+      </details>
     </section>
     <section id="pages" aria-labelledby="pages-heading">
       <h2 id="pages-heading">界面与小组件</h2>
@@ -107,7 +133,7 @@
           <button id="widget-import-add" type="button">校验并添加到本页</button>
           <button id="widget-import-cancel" type="button" hidden>取消替换</button>
         </details>
-        <label class="shortcut-permission"><input type="checkbox" id="page-shortcuts"> 允许通过 USB 发送已配置的 Windows 快捷键</label>
+        <label class="shortcut-permission"><input type="checkbox" id="page-shortcuts"> 允许副屏发送已配置的 Windows 快捷键</label>
         <div class="actions page-save">
           <button id="pages-reload" type="button">读取已保存设置</button>
         </div>
@@ -116,10 +142,10 @@
       <details id="widget-sources">
         <summary>组件数据源与权限</summary>
         <fieldset id="widget-source-fields" disabled>
-          <label><input id="source-clipboard" type="checkbox"> 向 USB 副屏提供已绑定的剪贴板内容</label>
+          <label><input id="source-clipboard" type="checkbox"> 向副屏提供已绑定的剪贴板内容</label>
           <label><input id="source-window" type="checkbox"> 提供前台窗口标题和进程名</label>
           <label><input id="source-notifications" type="checkbox"> 接收本机通知桥的推送</label>
-          <label><input id="source-actions" type="checkbox"> 允许 USB 副屏控制音乐和执行已配置的组件动作</label>
+          <label><input id="source-actions" type="checkbox"> 允许副屏控制音乐和执行已配置的组件动作</label>
           <div class="actions">
             <label>天气纬度 <input id="source-latitude" type="number" step="any" min="-90" max="90"></label>
             <label>天气经度 <input id="source-longitude" type="number" step="any" min="-180" max="180"></label>
@@ -223,6 +249,17 @@
         <button type="button" data-adjust="reset" disabled>重置</button>
         <button type="button" id="timing-point" aria-pressed="false" disabled>校准当前位置</button>
       </div>
+      <details class="timing" id="lyric-defaults" hidden>
+        <summary>默认歌词偏移</summary>
+        <p class="detail">填写秒数。正值提前，负值延后。已有单曲校准优先。</p>
+        <form id="lyric-defaults-form" class="actions">
+          <label for="lyric-default-apple">Apple Music</label>
+          <input type="number" id="lyric-default-apple" min="-10" max="10" step="0.001" required>
+          <label for="lyric-default-netease">网易云音乐</label>
+          <input type="number" id="lyric-default-netease" min="-10" max="10" step="0.001" required>
+          <button type="submit" id="lyric-defaults-save">保存默认偏移</button>
+        </form>
+      </details>
     </section>
     <p id="message" role="status"></p>
   </main>

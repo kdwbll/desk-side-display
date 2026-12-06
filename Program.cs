@@ -7,7 +7,6 @@ const int displayPort = 8765;
 const int controlPort = 8766;
 const string controlUrl = "http://127.0.0.1:8766";
 const int maxPhotoBytes = 8 * 1024 * 1024;
-const int maxLyricOffsetMs = 10_000;
 #if DESKSIDE_SINGLE_FILE
 var packaged = true;
 #else
@@ -51,7 +50,7 @@ builder.Services.AddSingleton<HardwareMetrics>();
 builder.Services.AddSingleton<MusicPlayers>();
 builder.Services.AddHostedService(service => service.GetRequiredService<MusicPlayers>());
 builder.Services.AddSingleton(service => new UsbBridge(androidTools, displayPort, packaged,
-    service.GetRequiredService<IHostApplicationLifetime>()));
+    service.GetRequiredService<IHostApplicationLifetime>(), data));
 builder.Services.AddHostedService(service => service.GetRequiredService<UsbBridge>());
 
 var app = builder.Build();
@@ -102,6 +101,10 @@ app.MapGet("/", (HttpContext context) =>
 
 if (packaged)
 {
+    var updates = new ReleaseUpdates();
+    app.MapGet("/api/update", async (HttpContext context) => context.Connection.LocalPort == controlPort
+        ? Results.Ok(new { available = await updates.CheckAsync() }) : Results.NotFound());
+
     app.MapPost("/api/usb/install", async (HttpContext context) =>
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
@@ -130,6 +133,31 @@ if (packaged)
     });
 }
 
+app.MapPost("/api/wireless/discover", async (UsbBridge bridge, CancellationToken token) =>
+{
+    var addresses = await bridge.DiscoverPairingAddressesAsync(token);
+    return addresses == null ? Error("无法查找手机，请保持手机的配对码弹窗打开，再手动填入配对地址。")
+        : Results.Ok(new { addresses });
+});
+
+app.MapPost("/api/wireless/pair", async (WirelessPairRequest request, UsbBridge bridge, CancellationToken token) =>
+{
+    var error = await bridge.PairAsync(request.Address, request.Code, token);
+    return error == null ? Results.NoContent() : Error(error);
+});
+
+app.MapPost("/api/wireless/connect", async (WirelessConnectRequest request, UsbBridge bridge, CancellationToken token) =>
+{
+    var error = await bridge.ConnectAsync(request.Address, token);
+    return error == null ? Results.NoContent() : Error(error);
+});
+
+app.MapPost("/api/wireless/clear", async (UsbBridge bridge, CancellationToken token) =>
+{
+    var error = await bridge.ClearWirelessAsync(token);
+    return error == null ? Results.NoContent() : Error(error);
+});
+
 app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSettings settings, DisplayPages pages,
     LyricsCatalog catalog, UsbBridge usb, LyricAppearanceSettings appearance) =>
 {
@@ -144,7 +172,9 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
         ? preferences.Mode : "auto";
     var allowNeteaseText = musicSource == MusicPlayers.Netease && state.PositionMs == null;
     var labels = catalog.Read(state.Song, state.DurationMs, allowNeteaseText);
-    var calibration = catalog.ReadCalibration(state.Song, labels, musicSource);
+    var lyricDefaults = settings.ReadLyricDefaults();
+    var defaultOffset = lyricDefaults.ForSource(musicSource);
+    var calibration = catalog.ReadCalibration(state.Song, labels, musicSource, defaultOffset);
     var recentSong = state.Song != null &&
         (state.Playing || (state.Paused && DateTimeOffset.UtcNow - state.LastPlaying < TimeSpan.FromSeconds(15)));
     var mode = selectedMode == "auto" ? (recentSong ? "lyrics" : idle) : selectedMode;
@@ -160,6 +190,7 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
         staticLyrics ? "static-lyrics" :
         position == null && state.Song != null && (!allowNeteaseText || labels.Status != "searching")
             ? "no-timeline" : labels.Status;
+    var phone = usb.Link;
     var control = context.Connection.LocalPort == controlPort ? new
     {
         preferences = preferences with { Mode = selectedMode, Idle = idle },
@@ -169,13 +200,16 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
             new { id = MusicPlayers.Netease, connected = playback.Netease.Session != null, playback.Netease.Playing }
         },
         availablePresets,
-        usb = usb.Status,
+        usb = phone.Status,
+        wireless = new { paired = usb.WirelessPaired, phone.Transport },
         standalone = packaged,
         state.Status,
         state.CanToggle,
         state.CanPrevious,
         state.CanNext,
-        defaultLyricOffsetMs = LyricsCatalog.DefaultLeadMs,
+        defaultLyricOffsetMs = defaultOffset,
+        lyricDefaults,
+        lyricOffsetOverride = calibration.HasOffset,
         lyricsStatus = staticLyrics ? "static-lyrics" : labels.Status
     } : null;
     return Results.Ok(new
@@ -291,7 +325,7 @@ app.MapPost("/api/widgets/{id:guid}/press", (Guid id, HttpContext context, Displ
 {
     var layout = pages.Read();
     if (context.Connection.LocalPort != displayPort || usb.Status != "ready" || !layout.ShortcutsEnabled)
-        return Error("请在 Windows 面板启用手机快捷键并通过 USB 连接。", 403);
+        return Error("请在 Windows 面板启用手机快捷键，并连接副屏。", 403);
     var widget = layout.Pages.SelectMany(page => page.Widgets)
         .FirstOrDefault(widget => widget.Id == id && widget.Type == "shortcut");
     if (widget == null) return Error("该快捷键组件已移除。", 404);
@@ -303,7 +337,7 @@ app.MapPost("/api/widgets/{id:guid}/open-note", (Guid id, HttpContext context, D
     UsbBridge usb, WidgetSources sources, DesktopNotes notes) =>
 {
     if (context.Connection.LocalPort != displayPort || usb.Status != "ready" || !sources.Read().Actions)
-        return Error("请在 Windows 面板允许组件动作，并通过 USB 连接。", 403);
+        return Error("请在 Windows 面板允许组件动作，并连接副屏。", 403);
     var widget = pages.Read().Pages.SelectMany(page => page.Widgets)
         .FirstOrDefault(item => item.Id == id && item.Type == "text");
     if (widget?.Text is not { } text) return Error("该便签组件已移除。", 404);
@@ -346,6 +380,10 @@ app.MapPost("/api/settings", async (HttpRequest request, PanelSettings settings,
 app.MapPost("/api/music-source", (MusicSourceRequest request, PanelSettings settings) =>
     settings.SetMusicSource(request.Source) ? Results.NoContent() : Error("无效的播放源。"));
 
+app.MapPost("/api/lyrics/default-offsets", (LyricDefaults request, PanelSettings settings) =>
+    settings.SetLyricDefaults(request) ? Results.NoContent()
+        : Error("默认歌词偏移范围是提前或延后 10 秒。"));
+
 app.MapPost("/api/playback/{action}", async (string action, string? source, MusicPlayers player, CancellationToken token) =>
 {
     if (action is not ("previous" or "toggle" or "next")) return Results.NotFound();
@@ -377,7 +415,7 @@ app.MapPost("/api/lyrics/offset", async (HttpRequest request, MusicPlayers playe
     var offset = await request.ReadFromJsonAsync<OffsetRequest>(token);
     var (musicSource, state) = player.Selected();
     var current = state.Song;
-    if (offset == null || offset.OffsetMs is < -maxLyricOffsetMs or > maxLyricOffsetMs)
+    if (offset == null || !LyricsCatalog.ValidOffset(offset.OffsetMs))
         return Error("歌词校准范围是提前或延后 10 秒。");
     if (current == null || current.Id != offset.Song || offset.Source != null && musicSource != offset.Source)
         return Error("歌曲已切换，请重新校准。", 409);
@@ -391,7 +429,7 @@ app.MapPost("/api/lyrics/offset", async (HttpRequest request, MusicPlayers playe
             !catalog.SetTimingPoint(current, source, musicSource, new LyricTimingPoint(at, offset.OffsetMs), (int)duration))
             return Error("这个点离相邻校准点或歌曲边界太近，请稍移位置或减小调整。");
     }
-    else catalog.SetOffset(current, source, musicSource, offset.OffsetMs);
+    else catalog.SetOffset(current, source, musicSource, offset.Reset ? null : offset.OffsetMs);
     return Results.NoContent();
 });
 
@@ -471,4 +509,7 @@ static IResult Error(string message, int code = 400) =>
     Results.Text(message, "text/plain; charset=utf-8", statusCode: code);
 
 sealed record MusicSourceRequest(string Source);
-sealed record OffsetRequest(string Song, int OffsetMs, int? AtMs = null, string? TimingId = null, string? Source = null);
+sealed record WirelessPairRequest(string Address, string Code);
+sealed record WirelessConnectRequest(string Address);
+sealed record OffsetRequest(string Song, int OffsetMs, int? AtMs = null, string? TimingId = null, string? Source = null,
+    bool Reset = false);

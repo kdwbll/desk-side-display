@@ -6,6 +6,14 @@ const adbSetup = document.getElementById('adb-setup');
 const installAdb = document.getElementById('install-adb');
 const exitDisplay = document.getElementById('exit-display');
 const usbSetupMessage = document.getElementById('usb-setup-message');
+const wirelessSetup = document.getElementById('wireless-setup');
+const wirelessPair = document.getElementById('wireless-pair');
+const wirelessPairAddress = document.getElementById('wireless-pair-address');
+const wirelessFound = document.getElementById('wireless-found');
+const wirelessConnect = document.getElementById('wireless-connect');
+const wirelessCode = document.getElementById('wireless-code');
+const wirelessMessage = document.getElementById('wireless-message');
+let changingWireless = false;
 const playbackCover = document.getElementById('control-cover');
 playbackCover.addEventListener('load', () => { playbackCover.hidden = false; });
 playbackCover.addEventListener('error', () => { playbackCover.hidden = true; });
@@ -33,16 +41,26 @@ const playback = [...document.querySelectorAll('[data-playback]')];
 const adjustments = [...document.querySelectorAll('[data-adjust]')];
 const offsetLabel = document.getElementById('offset');
 const pointButton = document.getElementById('timing-point');
+const lyricDefaults = document.getElementById('lyric-defaults');
+const lyricDefaultsForm = document.getElementById('lyric-defaults-form');
+const lyricDefaultsSave = document.getElementById('lyric-defaults-save');
+const defaultFields = {
+  apple: document.getElementById('lyric-default-apple'),
+  netease: document.getElementById('lyric-default-netease')
+};
+const offsetSeconds = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
+let editingDefaults = false;
 const usbMessages = {
   checking: '正在检查 USB 连接',
   ready: 'USB 已连接',
   unauthorized: '请在手机上允许 USB 调试',
   disconnected: '等待手机通过 USB 连接',
+  'waiting-wireless': '等待已配对的手机通过 Wi-Fi 连接',
   offline: '手机暂时离线，请解锁后重新插拔',
   multiple: '检测到多部设备，请只留一部',
   'tools-missing': '未找到 Android Platform-Tools',
   'port-in-use': '手机端口 8765 已被占用',
-  error: 'USB 转发失败，请重新插拔'
+  error: '手机连接失败，请检查连接'
 };
 const lyricsMessages = {
   'metadata-incomplete': '缺少歌曲时长或歌手，无法在线匹配',
@@ -75,6 +93,17 @@ function render() {
   const status = state?.control;
   usbSetup.hidden = !status?.standalone;
   adbSetup.hidden = status?.usb !== 'tools-missing';
+  wirelessSetup.hidden = !status?.wireless;
+  wirelessConnect.hidden = !status?.wireless?.paired;
+  for (const field of wirelessSetup.querySelectorAll('input, button, select')) {
+    field.disabled = changingWireless || status?.usb === 'tools-missing';
+  }
+  lyricDefaults.hidden = !status?.lyricDefaults;
+  lyricDefaultsSave.disabled = busy || !editingDefaults;
+  for (const [source, field] of Object.entries(defaultFields)) {
+    if (status?.lyricDefaults && !editingDefaults) field.value = status.lyricDefaults[source] / 1000;
+    field.disabled = busy;
+  }
   if (!status) {
     usb.dataset.connected = 'false';
     modes.forEach(button => { button.disabled = true; });
@@ -86,7 +115,8 @@ function render() {
     musicSourceStatus.textContent = '';
     return;
   }
-  usb.textContent = usbMessages[status.usb] ?? usbMessages.error;
+  usb.textContent = status.wireless?.transport === 'wifi' && status.usb === 'ready' ?
+    'Wi-Fi 已连接' : usbMessages[status.usb] ?? usbMessages.error;
   usb.dataset.connected = String(status.usb === 'ready');
   const coverUrl = state.cover ?? '';
   if (playbackCover.getAttribute('src') !== coverUrl) {
@@ -136,18 +166,19 @@ function render() {
       point.timingId !== state.lyricTimingId)) point = undefined;
   const offset = selectedOffset();
   const resetOffset = defaultOffset();
-  const direction = !point && offset === resetOffset && offset > 0 ? '默认提前'
-    : offset === 0 ? '歌词校准' : offset > 0 ? '歌词提前' : '歌词延后';
+  const direction = offset === 0 ? '歌词校准'
+    : (!point && status.lyricOffsetOverride === false ? '默认' : '歌词') + (offset > 0 ? '提前' : '延后');
   const scope = point ? durationText(point.atMs) + ' 分段 · ' : '全曲 · ';
-  offsetLabel.textContent = scope + direction + ' ' + (Math.abs(offset) / 1000).toFixed(1) + ' 秒';
+  offsetLabel.textContent = scope + direction + ' ' + offsetSeconds.format(Math.abs(offset) / 1000) + ' 秒';
   pointButton.disabled = busy || state.positionEstimated || !state.song || !state.lines.length ||
     state.positionMs == null || !(state.durationMs > 500);
   pointButton.textContent = point ? '回到全曲校准' : '校准当前位置';
   pointButton.setAttribute('aria-pressed', String(Boolean(point)));
   for (const button of adjustments) {
     const delta = Number(button.dataset.adjust);
+    const canReset = point ? offset !== 0 : status.lyricOffsetOverride ?? offset !== resetOffset;
     button.disabled = busy || state.positionEstimated || !state.song || state.positionMs == null || !state.lines.length ||
-      (button.dataset.adjust === 'reset' ? offset === resetOffset : Math.abs(offset + delta) > 10000);
+      (button.dataset.adjust === 'reset' ? !canReset : Math.abs(offset + delta) > 10000);
   }
   const allowed = { previous: status.canPrevious, toggle: status.canToggle, next: status.canNext };
   for (const button of playback) {
@@ -203,15 +234,83 @@ function showUsbSetupMessage(text) {
 
 installAdb.addEventListener('click', async () => {
   installAdb.disabled = true;
-  showUsbSetupMessage('正在从 Android 官网下载 USB 工具…');
+  showUsbSetupMessage('正在从 Android 官网下载连接工具…');
   try {
     await send('/api/usb/install', undefined, 95_000);
-    showUsbSetupMessage('USB 工具已就绪，请连接并解锁手机。');
+    showUsbSetupMessage('连接工具已就绪，可以通过 USB 或 Wi-Fi 连接。');
   } catch (error) {
     showUsbSetupMessage(error.message);
   } finally {
     installAdb.disabled = false;
   }
+});
+
+async function changeWireless(action, data, success) {
+  if (changingWireless || !state?.control?.wireless) return;
+  changingWireless = true;
+  wirelessMessage.textContent = '正在处理连接…';
+  render();
+  try {
+    await send('/api/wireless/' + action, data && JSON.stringify(data), 35_000);
+    await fetchState();
+    wirelessMessage.textContent = success;
+  } catch (error) {
+    wirelessMessage.textContent = error.message;
+  } finally {
+    if (action === 'pair') wirelessCode.value = '';
+    changingWireless = false;
+    render();
+  }
+}
+
+document.getElementById('wireless-discover').addEventListener('click', async () => {
+  if (changingWireless || !state?.control?.wireless) return;
+  changingWireless = true;
+  wirelessFound.hidden = true;
+  wirelessMessage.textContent = '正在查找打开配对码弹窗的手机…';
+  render();
+  let focus;
+  try {
+    const { addresses } = await send('/api/wireless/discover');
+    if (addresses.length === 1) {
+      wirelessPairAddress.value = addresses[0];
+      wirelessMessage.textContent = '已填入配对地址，请输入手机上的六位配对码。';
+      focus = wirelessCode;
+    } else if (addresses.length > 1) {
+      wirelessFound.replaceChildren(new Option('选择手机的配对地址', ''),
+        ...addresses.map(address => new Option(address, address)));
+      wirelessFound.hidden = false;
+      wirelessMessage.textContent = '找到多台手机，请选择与手机弹窗一致的地址。';
+      focus = wirelessFound;
+    } else {
+      wirelessMessage.textContent = '未找到手机。保持配对码弹窗打开后重试，也可以手动填入地址。';
+    }
+  } catch (error) {
+    wirelessMessage.textContent = error.message;
+  } finally {
+    changingWireless = false;
+    render();
+    focus?.focus();
+  }
+});
+
+wirelessFound.addEventListener('change', () => {
+  if (!wirelessFound.value) return;
+  wirelessPairAddress.value = wirelessFound.value;
+  wirelessCode.focus();
+});
+
+wirelessPair.addEventListener('submit', event => {
+  event.preventDefault();
+  changeWireless('pair', { address: wirelessPairAddress.value, code: wirelessCode.value },
+    '已配对，请等待自动连接。如果手机没连上，可填写无线调试主页面显示的地址进行手动连接。');
+});
+wirelessConnect.addEventListener('submit', event => {
+  event.preventDefault();
+  changeWireless('connect', { address: document.getElementById('wireless-connect-address').value }, '已连接，正在准备手机画面。');
+});
+document.getElementById('wireless-clear').addEventListener('click', () => {
+  changeWireless('clear', undefined, '已移除副屏记录。要取消 Android 的调试授权，请在手机的无线调试页面忘记这台电脑。');
 });
 
 exitDisplay.addEventListener('click', async () => {
@@ -258,6 +357,20 @@ musicSource.addEventListener('change', () => {
   const source = musicSource.value;
   act(() => send('/api/music-source', JSON.stringify({ source })));
 });
+lyricDefaultsForm.addEventListener('input', () => {
+  editingDefaults = true;
+  lyricDefaultsSave.disabled = busy;
+});
+lyricDefaultsForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const defaults = Object.fromEntries(Object.entries(defaultFields).map(
+    ([source, field]) => [source, Math.round(field.valueAsNumber * 1000)]));
+  act(async () => {
+    await send('/api/lyrics/default-offsets', JSON.stringify(defaults));
+    editingDefaults = false;
+    return '已保存默认歌词偏移。';
+  });
+});
 for (const button of playback) {
   button.addEventListener('click', () => act(() => {
     const query = state.musicSource ? '?source=' + encodeURIComponent(state.musicSource) : '';
@@ -267,9 +380,10 @@ for (const button of playback) {
 for (const button of adjustments) {
   button.addEventListener('click', () => act(() => {
     const offset = selectedOffset();
-    const offsetMs = button.dataset.adjust === 'reset' ? defaultOffset() : offset + Number(button.dataset.adjust);
+    const reset = button.dataset.adjust === 'reset';
+    const offsetMs = reset ? defaultOffset() : offset + Number(button.dataset.adjust);
     return send('/api/lyrics/offset', JSON.stringify({
-      song: state.song.id, source: state.musicSource, timingId: state.lyricTimingId, offsetMs, atMs: point?.atMs
+      song: state.song.id, source: state.musicSource, timingId: state.lyricTimingId, offsetMs, atMs: point?.atMs, reset
     }));
   }));
 }

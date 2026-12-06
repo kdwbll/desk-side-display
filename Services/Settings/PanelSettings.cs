@@ -3,13 +3,27 @@ using System.Text.Json;
 
 sealed record PanelPreferences(string Mode, string Idle, string MusicSource = MusicPlayers.Auto);
 
+sealed record LyricDefaults(int Apple = 0, int Netease = 0)
+{
+    public int ForSource(string? source) => source switch
+    {
+        MusicPlayers.Apple => Apple,
+        MusicPlayers.Netease => Netease,
+        _ => 0
+    };
+
+    public bool IsValid() => LyricsCatalog.ValidOffset(Apple) && LyricsCatalog.ValidOffset(Netease);
+}
+
 sealed class PanelSettings
 {
     private readonly object gate = new();
     private PanelPreferences preferences = new("auto", "clock");
+    private LyricDefaults lyricDefaults = new();
     private ImageBytes? wallpaper;
     private long displayRevision;
     private readonly string preferenceFile;
+    private readonly string lyricDefaultsFile;
     private readonly string wallpaperFile;
     public string DataPath { get; }
 
@@ -17,6 +31,7 @@ sealed class PanelSettings
     {
         DataPath = path;
         preferenceFile = Path.Combine(path, "settings.json");
+        lyricDefaultsFile = Path.Combine(path, "lyric-defaults.json");
         wallpaperFile = Path.Combine(path, "wallpaper");
         Directory.CreateDirectory(DataPath);
         if (File.Exists(preferenceFile))
@@ -25,6 +40,15 @@ sealed class PanelSettings
             {
                 var saved = JsonSerializer.Deserialize<PanelPreferences>(File.ReadAllText(preferenceFile));
                 if (saved != null && Valid(saved)) preferences = saved;
+            }
+            catch (JsonException) { }
+        }
+        if (File.Exists(lyricDefaultsFile))
+        {
+            try
+            {
+                var saved = JsonSerializer.Deserialize<LyricDefaults>(File.ReadAllText(lyricDefaultsFile));
+                if (saved?.IsValid() == true) lyricDefaults = saved;
             }
             catch (JsonException) { }
         }
@@ -59,6 +83,22 @@ sealed class PanelSettings
             var next = preferences with { MusicSource = source };
             Save(preferenceFile, JsonSerializer.SerializeToUtf8Bytes(next));
             preferences = next;
+            return true;
+        }
+    }
+
+    public LyricDefaults ReadLyricDefaults()
+    {
+        lock (gate) return lyricDefaults;
+    }
+
+    public bool SetLyricDefaults(LyricDefaults next)
+    {
+        if (!next.IsValid()) return false;
+        lock (gate)
+        {
+            Save(lyricDefaultsFile, JsonSerializer.SerializeToUtf8Bytes(next));
+            lyricDefaults = next;
             return true;
         }
     }

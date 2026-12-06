@@ -19,6 +19,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 [hidden] { display: none !important; }
+.release-update { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.release-update a { color: var(--selected); }
 main {
   width: min(100%, 1480px);
   margin-inline: auto;
@@ -125,6 +127,9 @@ main > section {
 #control-cover { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
 #timeline { margin-bottom: 0; }
 .timing { margin-top: 12px; }
+#lyric-defaults input { width: 5.5rem; }
+#wireless-setup form { margin-block: 8px; }
+#wireless-code { width: 6rem; }
 #offset { color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
 button, select, .file-picker, input[type=text], input[type=number] {
   min-height: 36px;
