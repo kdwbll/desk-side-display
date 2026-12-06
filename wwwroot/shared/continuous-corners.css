@@ -12,17 +12,31 @@
 .lyric-preview, .console-rail a, .modes, .console-tools button {
   corner-shape: squircle;
 }
-.widget::after, .widget-weather::after { corner-shape: inherit; }
-
 [data-continuous-corners] {
   border-radius: 0 !important;
   clip-path: var(--continuous-outline);
 }
-[data-continuous-corners].widget:not(.widget-weather-only, .high-contrast)::after,
-[data-continuous-corners].widget-weather::after {
-  inset: -1px;
-  clip-path: var(--continuous-rim);
-  mask: none;
+/* The clip-path fallback draws one rim instead of showing the rectangular border. */
+[data-continuous-corners]:is(.widget:not(.widget-weather-only), .widget-weather) {
+  border-color: transparent;
+}
+[data-continuous-corners]:is(.widget:not(.widget-weather-only), .widget-weather)::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--glass-rim-light, #f4faff24);
+  clip-path: var(--continuous-rim, inset(50%));
+  pointer-events: none;
+  content: '';
+}
+[data-continuous-corners].widget-v2:focus-within::after { background: var(--widget-line); }
+[data-continuous-corners].widget.high-contrast::after { background: var(--widget-line); }
+button[data-continuous-corners].widget:not(:disabled):active::after { background: var(--widget-accent); }
+@media (forced-colors: active) {
+  [data-continuous-corners]:is(.widget:not(.widget-weather-only), .widget-weather)::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 [data-continuous-corners]:is(.widget-v2-button, .widget-v2-history-entry, .console-header ~ section,
@@ -33,9 +47,9 @@
 [data-continuous-corners]:is(.widget-v2-button, .widget-v2-history-entry, .console-header ~ section,
   .widget-layout-preview, .page-widget-editor)::before {
   position: absolute;
-  inset: -1px;
+  inset: 0;
   background: var(--continuous-stroke, var(--line));
-  clip-path: var(--continuous-rim);
+  clip-path: var(--continuous-rim, inset(50%));
   pointer-events: none;
   content: '';
 }

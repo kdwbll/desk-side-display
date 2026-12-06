@@ -41,7 +41,16 @@
       const radius = Math.min(extent, width / 2, height / 2);
       const outer = contour(width, height, radius);
       target.style.setProperty('--continuous-outline', `path("${outer}")`);
-      target.style.setProperty('--continuous-rim', `path(evenodd, "${outer} ${contour(width, height, radius, 1)}")`);
+      // Absolute children are clipped at the padding box when the card scrolls or clips its image.
+      const borders = ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(style['border' + side + 'Width']) || 0);
+      const [top, right, bottom, left] = borders;
+      const rimWidth = width - left - right;
+      const rimHeight = height - top - bottom;
+      if (rimWidth > 2 && rimHeight > 2) {
+        const rimRadius = Math.max(0, Math.min(radius - Math.max(...borders), rimWidth / 2, rimHeight / 2));
+        const rim = contour(rimWidth, rimHeight, rimRadius) + ' ' + contour(rimWidth, rimHeight, rimRadius, 1);
+        target.style.setProperty('--continuous-rim', `path(evenodd, "${rim}")`);
+      } else target.style.removeProperty('--continuous-rim');
       target.setAttribute('data-continuous-corners', '');
     }
   });
