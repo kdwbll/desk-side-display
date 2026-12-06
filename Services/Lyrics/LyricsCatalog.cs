@@ -16,7 +16,7 @@ sealed record LyricWord(long AtMs, long EndMs, string Text);
 sealed record LyricLine(long AtMs, string Text, long? EndMs = null, LyricWord[]? Words = null);
 sealed record LyricTimingPoint(int AtMs, int OffsetMs);
 sealed record Lyrics(string Status, LyricLine[] Lines, string? TimingId = null, double? DurationMs = null);
-sealed record LyricCalibration(int Offset, LyricTimingPoint[] Points);
+sealed record LyricCalibration(int Offset, LyricTimingPoint[] Points, bool HasOffset = false);
 sealed record RemoteLyrics(bool Instrumental, string? SyncedLyrics, double? Duration, bool HasWordSync,
     string? Lyricsfile, string? TrackName, string? ArtistName, string? AlbumName);
 sealed record RemoteTrack(long Id, string? TrackName, string? ArtistName, string? AlbumName, double? Duration,
@@ -27,7 +27,7 @@ sealed record AmllSong(long Id, string[] MusicNames, string[] ArtistNames, strin
 
 sealed partial class LyricsCatalog
 {
-    public const int DefaultLeadMs = 0;
+    public static bool ValidOffset(int offset) => offset is >= -10_000 and <= 10_000;
     private static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
     private readonly string directory;
     private readonly string offsetsFile;
@@ -64,21 +64,23 @@ sealed partial class LyricsCatalog
         http.DefaultRequestHeaders.UserAgent.ParseAdd("DeskSideDisplay/0.1");
     }
 
-    public LyricCalibration ReadCalibration(Song? song, Lyrics source, string? musicSource)
+    public LyricCalibration ReadCalibration(Song? song, Lyrics source, string? musicSource, int defaultOffset = 0)
     {
         if (song == null) return new(0, []);
         lock (offsetLock)
         {
             var trackKey = CalibrationTrackKey(song, musicSource);
             var key = CalibrationKey(song, source, musicSource);
-            var legacy = !source.Lines.Any(line => line.Words is { Length: > 0 });
-            var offset = offsets.TryGetValue(key, out var value) ? value
-                : legacy ? offsets.GetValueOrDefault(trackKey, DefaultLeadMs) : DefaultLeadMs;
+            var legacy = UsesLineTiming(source);
+            var hasOffset = offsets.TryGetValue(key, out var offset) ||
+                legacy && offsets.TryGetValue(trackKey, out offset);
             var points = timingPoints.GetValueOrDefault(key)
                 ?? (legacy ? timingPoints.GetValueOrDefault(trackKey) : null) ?? [];
-            return new(offset, points);
+            return new(hasOffset ? offset : defaultOffset, points, hasOffset);
         }
     }
+
+    private static bool UsesLineTiming(Lyrics source) => !source.Lines.Any(line => line.Words is { Length: > 0 });
 
     private static string CalibrationTrackKey(Song song, string? musicSource) =>
         musicSource == MusicPlayers.Netease ? "netease:" + song.Id : song.Id;
@@ -89,12 +91,18 @@ sealed partial class LyricsCatalog
         return source.TimingId == null ? trackKey : trackKey + ":" + source.TimingId;
     }
 
-    public void SetOffset(Song song, Lyrics source, string? musicSource, int offset)
+    public void SetOffset(Song song, Lyrics source, string? musicSource, int? offset)
     {
         lock (offsetLock)
         {
             var updated = new Dictionary<string, int>(offsets);
-            updated[CalibrationKey(song, source, musicSource)] = offset;
+            var key = CalibrationKey(song, source, musicSource);
+            if (offset is int value) updated[key] = value;
+            else
+            {
+                updated.Remove(key);
+                if (UsesLineTiming(source)) updated.Remove(CalibrationTrackKey(song, musicSource));
+            }
             PanelSettings.Save(offsetsFile, JsonSerializer.SerializeToUtf8Bytes(updated));
             offsets.Clear();
             foreach (var pair in updated) offsets.Add(pair.Key, pair.Value);

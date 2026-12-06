@@ -249,7 +249,7 @@ const phonePages = (() => {
 
   async function openNote(widget) {
     if (!actionsEnabled) return announce('请在 Windows 控制面板允许组件动作。');
-    if (!capability) return announce('请确认手机已通过 USB 连接。');
+    if (!capability) return announce('请确认手机已连接到 Windows 副屏。');
     try {
       const response = await fetch('/api/widgets/' + widget.id + '/open-note', {
         method: 'POST', headers: { 'X-DeskSide-Shortcut': capability }, signal: AbortSignal.timeout(3500)

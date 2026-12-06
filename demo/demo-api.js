@@ -1,7 +1,6 @@
 import { appearancePresets, defaultAppearance, initialLayout, metrics, samples, tracks } from './demo-data.js';
 
 const durationMs = 31600;
-const defaultOffset = 0;
 const allowedImages = {
   image: ['image/jpeg', 'image/png', 'image/webp'],
   gif: ['image/gif']
@@ -74,6 +73,7 @@ export async function createDemo(notify) {
   };
   const imports = new Map();
   const offsets = new Map();
+  let lyricDefaults = { apple: 0, netease: 0 };
   const points = new Map();
 
   const selectedSource = () => {
@@ -124,6 +124,7 @@ export async function createDemo(notify) {
     const track = currentTrack();
     const imported = imports.get(track?.id);
     const calibrationKey = source + ':' + track?.id;
+    const defaultOffset = lyricDefaults[source] ?? 0;
     const availablePresets = layout.pages.filter(page => page.kind === 'clock' || page.kind === 'photo').map(page => page.id);
     const idle = ['hardware', ...availablePresets].includes(preferences.idle)
       ? preferences.idle : availablePresets[0] ?? 'hardware';
@@ -144,7 +145,7 @@ export async function createDemo(notify) {
         preferences: { mode: selected, idle, musicSource }, availablePresets, usb: 'ready',
         musicSources: Object.entries(players).map(([id, item]) => ({ id, connected: true, playing: item.playing })),
         status: source ? 'ready' : 'choose-source', lyricsStatus: source ? 'local' : 'waiting',
-        defaultLyricOffsetMs: defaultOffset, ...capabilities
+        defaultLyricOffsetMs: defaultOffset, lyricDefaults, lyricOffsetOverride: offsets.has(calibrationKey), ...capabilities
       } : null
     };
   }
@@ -258,6 +259,11 @@ export async function createDemo(notify) {
         preferences = body;
         displayRevision++;
         return ok();
+      case '/api/lyrics/default-offsets':
+        if (![body?.apple, body?.netease].every(value => Number.isInteger(value) && Math.abs(value) <= 10000))
+          return error('默认歌词偏移范围是提前或延后 10 秒。');
+        lyricDefaults = { apple: body.apple, netease: body.netease };
+        return ok();
       case '/api/appearance':
         appearance = body;
         return json(appearanceState());
@@ -298,7 +304,8 @@ export async function createDemo(notify) {
           const existing = (points.get(key) ?? []).filter(item => item.atMs !== body.atMs);
           if (body.offsetMs) existing.push({ atMs: body.atMs, offsetMs: body.offsetMs });
           points.set(key, existing.sort((a, b) => a.atMs - b.atMs));
-        } else offsets.set(key, body.offsetMs);
+        } else if (body.reset) offsets.delete(key);
+        else offsets.set(key, body.offsetMs);
         return ok();
       }
       default: return error('演示接口不存在。', 404);
