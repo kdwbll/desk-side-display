@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "widget": "desk.microphone",
+  "name": "麦克风",
+  "size": "medium",
+  "color": "#bcbae9",
+  "permissions": ["actions"],
+  "refreshMs": 1500,
+  "layout": { "columns": 1 },
+  "blocks": [{ "kind": "microphone" }]
+}

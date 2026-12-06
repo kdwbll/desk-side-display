@@ -30,6 +30,11 @@
       name: '常用控制',
       tiles: [['desk.volume-control', 32, 60, 457, 410], ['desk.media-seek', 511, 60, 457, 410],
         ['desk.app-launcher', 32, 510, 457, 430], ['desk.hardware-trend', 511, 510, 457, 430]]
+    },
+    audio: {
+      name: '音频控制',
+      tiles: [['desk.audio-mixer', 32, 60, 554, 880],
+        ['desk.microphone', 610, 60, 358, 420], ['desk.volume-control', 610, 520, 358, 420]]
     }
   };
   const presetSelect = $('page-preset');
@@ -52,6 +57,12 @@
     },
     data: { 'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
       'volume.percent': 62, 'volume.muted': false, 'power.percent': 81, 'network.down': 2411724, 'network.up': 39321,
+      'microphone.percent': 76, 'microphone.muted': false,
+      'audio.mixer': [
+        { id: 'preview-music', name: 'Apple Music', percent: 56, muted: false },
+        { id: 'preview-edge', name: 'Microsoft Edge', percent: 35, muted: false },
+        { id: 'preview-system', name: '系统声音', percent: 20, muted: true }
+      ],
       'weather.humidity': 54, 'weather.day': true, 'weather.place': '示例地点', 'weather.configured': true,
       'clipboard.history': [{ id: 'preview', kind: 'text', text: '剪贴板示例', copiedAt: '2026-01-01T10:00:00Z' }] }
   };
@@ -62,7 +73,7 @@
   const componentFiles = ['clipboard-widget', 'weather-widget', 'disk-widget', 'network-widget', 'volume-widget',
     'battery-widget', 'timer-widget', 'quick-timer-widget', 'stopwatch-widget', 'pomodoro-widget', 'calendar-widget',
     'time-progress-widget', 'world-clock-widget', 'volume-control-widget', 'media-seek-widget',
-    'app-launcher-widget', 'hardware-trend-widget'];
+    'app-launcher-widget', 'hardware-trend-widget', 'audio-mixer-widget', 'microphone-widget'];
   const trendSources = ['cpu.usage', 'gpu.usage', 'ram.usage', 'disk.usage', 'cpu.temperature', 'gpu.temperature'];
   for (const sample of previewData.hardware.history) {
     for (const source of trendSources.slice(1))

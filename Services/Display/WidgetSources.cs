@@ -94,8 +94,8 @@ sealed class WidgetSources : IDisposable
             .Select(widget => widget.Manifest!).ToArray();
         var requested = manifests.SelectMany(WidgetProtocol.References)
             .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
-        if (lan) requested.RemoveWhere(key => WidgetProtocol.Group(key) is not ("weather" or "power" or "volume") &&
-            key is not ("network.up" or "network.down" or "network.online"));
+        if (lan) requested.RemoveWhere(key => WidgetProtocol.Group(key) is not ("weather" or "power" or "volume" or "microphone") &&
+            key is not ("network.up" or "network.down" or "network.online" or "audio.mixer"));
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         var options = Read();
         var groups = requested.Select(WidgetProtocol.Group).ToHashSet(StringComparer.Ordinal);
@@ -113,6 +113,8 @@ sealed class WidgetSources : IDisposable
         if (groups.Contains("window") && options.Window) Add(values, WidgetWindows.Foreground());
         if (groups.Contains("power")) Add(values, WidgetWindows.Power());
         if (groups.Contains("volume")) Add(values, WidgetWindows.Volume());
+        if (groups.Contains("microphone")) Add(values, WidgetWindows.Volume(microphone: true));
+        if (requested.Contains("audio.mixer")) values["audio.mixer"] = WidgetWindows.Mixer();
         if (groups.Contains("network")) Add(values, WidgetWindows.Network());
         if (groups.Contains("notification") && options.Notifications)
         {

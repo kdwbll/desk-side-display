@@ -66,8 +66,13 @@ export async function createDemo(notify) {
   let sourcesRevision = 0;
   let displayRevision = 0;
   let wallpaper = samples.mountain;
-  let volumePercent = 62;
-  let volumeMuted = false;
+  const systemVolume = { percent: 62, muted: false };
+  const microphone = { percent: 76, muted: false };
+  const mixer = [
+    { id: 'F020F020F020F020F020F020', name: 'Apple Music', percent: 56, muted: false },
+    { id: 'F021F021F021F021F021F021', name: 'Microsoft Edge', percent: 35, muted: false },
+    { id: 'F022F022F022F022F022F022', name: '系统声音', percent: 20, muted: true }
+  ];
   const now = performance.now();
   const players = {
     apple: { trackIndex: 0, playing: true, anchor: now, lastPlaying: now, position: 6790 },
@@ -158,7 +163,8 @@ export async function createDemo(notify) {
       'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
       'weather.humidity': 54, 'weather.day': true, 'weather.place': sources.weatherPlace || '示例地点',
       'weather.configured': true, 'network.online': true, 'network.down': 2411724, 'network.up': 39321,
-      'volume.percent': volumePercent, 'volume.muted': volumeMuted, 'power.percent': 81, 'power.plugged': true,
+      'volume.percent': systemVolume.percent, 'volume.muted': systemVolume.muted, 'power.percent': 81, 'power.plugged': true,
+      'microphone.percent': microphone.percent, 'microphone.muted': microphone.muted, 'audio.mixer': mixer,
       'clipboard.sequence': sources.clipboard ? 1 : null,
       'clipboard.text': sources.clipboard ? '欢迎体验桌面副屏' : null,
       'clipboard.history': sources.clipboard ? [
@@ -181,11 +187,14 @@ export async function createDemo(notify) {
     } else if (operation === 'action' && widget?.type === 'custom' && sources.actions) {
       const match = /^button-(\d+)$/.exec(action);
       const block = match && widget.manifest?.blocks?.[Number(match[1])];
-      if (block?.kind === 'volume' && widget.manifest.permissions?.includes('actions')) {
+      if (['volume', 'microphone', 'mixer'].includes(block?.kind) && widget.manifest.permissions?.includes('actions')) {
+        const channel = block.kind === 'microphone' ? microphone : block.kind === 'mixer'
+          ? mixer.find(item => item.id === params.get('appId')) : systemVolume;
+        if (!channel) return error('音频会话已变化，请刷新后重试。', 409);
         const percent = params.get('percent'), muted = params.get('muted');
         if (percent !== null && muted === null && /^\d{1,3}$/.test(percent) && Number(percent) <= 100)
-          volumePercent = Number(percent);
-        else if (percent === null && (muted === 'true' || muted === 'false')) volumeMuted = muted === 'true';
+          channel.percent = Number(percent);
+        else if (percent === null && (muted === 'true' || muted === 'false')) channel.muted = muted === 'true';
         else return error('音量参数无效。');
         return ok();
       }

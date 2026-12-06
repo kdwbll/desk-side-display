@@ -345,7 +345,7 @@ app.MapGet("/api/widget-data", async (string page, HttpContext context, DisplayP
 });
 
 app.MapPost("/api/widgets/{id:guid}/action/{trigger}", async (Guid id, string trigger, uint? clipboardVersion, string? historyItem,
-    string? source, int? percent, bool? muted, long? positionMs, string? songId,
+    string? source, int? percent, bool? muted, long? positionMs, string? songId, string? appId,
     HttpContext context, DisplayPages pages, WidgetSources sources, UsbBridge usb, MusicPlayers music,
     KeyboardShortcut keyboard, CancellationToken token) =>
 {
@@ -358,6 +358,8 @@ app.MapPost("/api/widgets/{id:guid}/action/{trigger}", async (Guid id, string tr
     var error = action.Type switch
     {
         "volume.control" => WidgetWindows.SetVolume(percent, muted),
+        "microphone.control" => WidgetWindows.SetVolume(percent, muted, microphone: true),
+        "mixer.control" => WidgetWindows.SetMixer(appId, percent, muted),
         "music.seek" => await music.SeekAsync(source, songId, positionMs ?? -1, token),
         _ => await sources.Act(action, music, keyboard, clipboardVersion, historyItem, source, token)
     };

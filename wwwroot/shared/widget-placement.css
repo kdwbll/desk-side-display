@@ -49,6 +49,17 @@
   scrollbar-width: thin;
 }
 .widget-placed > .widget .widget-label { padding-inline: .12em; }
+.widget-placed > .widget-mixer-only {
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  font-size: clamp(5px, min(7cqw, 7.2cqh), 24px);
+}
+.widget-placed > .widget-mixer-only:not(:has(> .widget-label:not([hidden]))) { grid-template-rows: minmax(0, 1fr); }
+.widget-placed .widget-mixer-only :is(.widget-v2-layout, .widget-v2-mixer, .widget-mixer, .widget-mixer-list) {
+  min-height: 0;
+  height: 100%;
+  max-height: none;
+}
 .widget-placed > .widget.widget-telemetry {
   font-size: clamp(5px, min(9cqw, 15cqh), 28px);
   padding: min(.75em, 7cqh) min(1em, 8cqw);

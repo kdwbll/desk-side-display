@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
-static class WidgetWindows
+static partial class WidgetWindows
 {
     private static readonly BlockingCollection<Action> ClipboardJobs = new(8);
     private static readonly Lazy<Thread> ClipboardThread = new(() =>
@@ -182,22 +182,34 @@ static class WidgetWindows
         }
     }
 
-    public static Dictionary<string, object?> Volume() => WithAudioEndpoint(volume => new Dictionary<string, object?>
-    {
-        ["volume.percent"] = volume.GetMasterVolumeLevelScalar(out var scalar) >= 0 ? 100d * scalar : null,
-        ["volume.muted"] = volume.GetMute(out var muted) >= 0 ? muted : null
-    }, new());
+    private const int RenderAudio = 0;
+    private const int CaptureAudio = 1;
+    private const int MultimediaRole = 1;
 
-    public static string? SetVolume(int? percent, bool? muted)
+    public static Dictionary<string, object?> Volume(bool microphone = false)
     {
-        if (percent is < 0 or > 100 || percent.HasValue == muted.HasValue) return "音量参数无效。";
-        var changed = WithAudioEndpoint(volume => percent is int level
-            ? volume.SetMasterVolumeLevelScalar(level / 100f, IntPtr.Zero) >= 0
-            : volume.SetMute(muted!.Value, IntPtr.Zero) >= 0, false);
-        return changed ? null : "Windows 默认音频输出设备暂不可用。";
+        var key = microphone ? "microphone" : "volume";
+        return WithAudioEndpoint<AudioVolume, Dictionary<string, object?>>(microphone ? CaptureAudio : RenderAudio, volume => new()
+        {
+            [key + ".percent"] = volume.GetMasterVolumeLevelScalar(out var scalar) >= 0 ? 100d * scalar : null,
+            [key + ".muted"] = volume.GetMute(out var muted) >= 0 ? muted : null
+        }, new());
     }
 
-    private static T WithAudioEndpoint<T>(Func<AudioVolume, T> operation, T unavailable)
+    public static string? SetVolume(int? percent, bool? muted, bool microphone = false)
+    {
+        if (!ValidVolumeCommand(percent, muted)) return "音量参数无效。";
+        var changed = WithAudioEndpoint<AudioVolume, bool>(microphone ? CaptureAudio : RenderAudio, volume => percent is int level
+            ? volume.SetMasterVolumeLevelScalar(level / 100f, IntPtr.Zero) >= 0
+            : volume.SetMute(muted!.Value, IntPtr.Zero) >= 0, false);
+        return changed ? null : microphone ? "Windows 默认麦克风暂不可用。" : "Windows 默认音频输出设备暂不可用。";
+    }
+
+    private static bool ValidVolumeCommand(int? percent, bool? muted) =>
+        percent is not (< 0 or > 100) && percent.HasValue != muted.HasValue;
+
+    private static TResult WithAudioEndpoint<TInterface, TResult>(int flow, Func<TInterface, TResult> operation, TResult unavailable)
+        where TInterface : class
     {
         AudioEnumerator? enumerator = null;
         AudioDevice? device = null;
@@ -206,10 +218,10 @@ static class WidgetWindows
         {
             var type = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"), true)!;
             enumerator = (AudioEnumerator)Activator.CreateInstance(type)!;
-            if (enumerator.GetDefaultAudioEndpoint(0, 1, out device) < 0) return unavailable;
-            var id = typeof(AudioVolume).GUID;
-            if (device.Activate(ref id, 23, IntPtr.Zero, out endpoint) < 0 || endpoint is not AudioVolume volume) return unavailable;
-            return operation(volume);
+            if (enumerator.GetDefaultAudioEndpoint(flow, MultimediaRole, out device) < 0) return unavailable;
+            var id = typeof(TInterface).GUID;
+            if (device.Activate(ref id, 23, IntPtr.Zero, out endpoint) < 0 || endpoint is not TInterface target) return unavailable;
+            return operation(target);
         }
         catch (Exception error) when (error is COMException or InvalidCastException) { return unavailable; }
         finally

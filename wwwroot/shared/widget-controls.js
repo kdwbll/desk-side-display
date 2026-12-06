@@ -4,9 +4,12 @@ window.deskWidgetControls = (() => {
   const { node } = deskWidgets;
   const volumeIcon = new URL('./icons/volume.png', document.currentScript.src).href;
 
-  function slider(kind, execute) {
-    const volume = kind === 'volume';
+  function slider(kind, execute, applicationName) {
+    const volume = kind !== 'seek';
+    const microphone = kind === 'microphone';
+    const channelName = applicationName ?? (microphone ? '麦克风' : '系统音量');
     const element = node('div', 'widget-control');
+    const header = node('div', 'widget-control-header');
     const output = node('span', 'widget-control-reading');
     const row = node('div', 'widget-control-row');
     const input = node('input', 'widget-control-slider');
@@ -14,15 +17,23 @@ window.deskWidgetControls = (() => {
     input.type = 'range';
     input.min = 0;
     input.max = volume ? 100 : 1;
-    input.setAttribute('aria-label', volume ? '系统音量' : '播放进度');
-    element.append(output, row);
+    input.setAttribute('aria-label', volume ? (applicationName ? applicationName + ' 音量' : channelName) : '播放进度');
+    if (applicationName) header.append(node('span', 'widget-control-app-name', applicationName));
+    header.append(output);
+    element.append(header, row);
     if (mute) {
       mute.type = 'button';
-      mute.setAttribute('aria-label', '静音');
-      const icon = node('img');
-      icon.alt = '';
-      icon.src = volumeIcon;
-      mute.append(icon);
+      mute.setAttribute('aria-label', microphone || applicationName ? channelName + ' 静音' : '静音');
+      if (microphone) {
+        const icon = node('span', 'widget-control-microphone');
+        icon.setAttribute('aria-hidden', 'true');
+        mute.append(icon);
+      } else {
+        const icon = node('img');
+        icon.alt = '';
+        icon.src = volumeIcon;
+        mute.append(icon);
+      }
       row.append(mute);
     }
     row.append(input);
@@ -92,15 +103,54 @@ window.deskWidgetControls = (() => {
     mute?.addEventListener('click', () => {
       if (canControl() && typeof model.muted === 'boolean') void send({ muted: !model.muted });
     });
-    return { element, update({ data, state }) {
+    return { element, update({ data, state, application }) {
+      const channel = microphone ? 'microphone' : 'volume';
       const next = volume
-        ? { value: data?.['volume.percent'], muted: data?.['volume.muted'], max: 100, enabled: true }
+        ? { value: application?.percent ?? data?.[channel + '.percent'],
+            muted: application?.muted ?? data?.[channel + '.muted'], max: 100, enabled: true }
         : { value: state?.positionMs, max: Math.max(1, Math.floor(state?.durationMs ?? 0)),
             songId: state?.song?.id, source: state?.musicSource,
             enabled: state?.playback?.canSeek && state?.song?.id && state?.musicSource };
       if (model?.songId !== next.songId || model?.source !== next.source) refreshUntil = 0;
       model = next;
       sync();
+    } };
+  }
+
+  function mixer(execute) {
+    const element = node('div', 'widget-mixer');
+    const list = node('ul', 'widget-mixer-list');
+    const empty = node('span', 'widget-mixer-empty', '暂无应用音频');
+    element.append(list, empty);
+    const controls = new Map();
+    let shown;
+    return { element, update(data) {
+      const applications = Array.isArray(data?.['audio.mixer']) ? data['audio.mixer'] : [];
+      const ids = applications.map(app => app.id).join(',');
+      if (ids !== shown) {
+        const keep = new Set(applications.map(app => app.id));
+        for (const [id, row] of controls) {
+          if (keep.has(id)) continue;
+          row.item.remove();
+          controls.delete(id);
+        }
+        const scroll = list.scrollTop;
+        applications.forEach((app, index) => {
+          if (!controls.has(app.id)) {
+            const control = slider('application', execute && (parameters => execute({ ...parameters, appId: app.id })), app.name);
+            const item = node('li', 'widget-mixer-channel');
+            item.append(control.element);
+            controls.set(app.id, { item, control });
+          }
+          const { item } = controls.get(app.id);
+          if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
+        });
+        list.scrollTop = scroll;
+        shown = ids;
+      }
+      for (const application of applications) controls.get(application.id).control.update({ application });
+      list.hidden = applications.length === 0;
+      empty.hidden = applications.length > 0;
     } };
   }
 
@@ -149,5 +199,5 @@ window.deskWidgetControls = (() => {
     } };
   }
 
-  return { slider, trend };
+  return { slider, mixer, trend };
 })();

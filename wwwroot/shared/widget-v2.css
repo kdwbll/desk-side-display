@@ -43,6 +43,8 @@
 .widget-v2-label { display: block; font-size: .72em; padding-bottom: .2em; }
 .widget-v2-value { font-variant-numeric: tabular-nums; }
 .widget-control { display: grid; gap: .25em; }
+.widget-control-header { display: flex; align-items: baseline; justify-content: space-between; gap: .6em; }
+.widget-control-header:has(> :only-child) { display: block; }
 .widget-control-reading { font-size: 1.2em; font-weight: 650; font-variant-numeric: tabular-nums; }
 .widget-control-row { display: flex; align-items: center; gap: .4em; }
 .widget-control-slider {
@@ -96,6 +98,27 @@
   font: inherit;
 }
 .widget-control-mute img { display: block; width: 100%; height: auto; }
+.widget-control-microphone {
+  position: relative;
+  display: block;
+  width: .75em;
+  height: .76em;
+  border: solid currentColor;
+  border-width: 0 1px 1px;
+  border-radius: 0 0 .4em .4em;
+  background: linear-gradient(currentColor, currentColor) center bottom / 1px .18em no-repeat;
+}
+.widget-control-microphone::before {
+  position: absolute;
+  content: '';
+  top: -.15em;
+  left: 50%;
+  width: .31em;
+  height: .63em;
+  transform: translateX(-50%);
+  border-radius: .2em;
+  background: currentColor;
+}
 .widget-control-mute[aria-pressed="true"] img { opacity: .65; }
 .widget-control-mute[aria-pressed="true"]::after {
   position: absolute;
@@ -105,6 +128,29 @@
   background: var(--widget-line);
   content: '';
 }
+.widget-mixer { width: 100%; min-height: 0; }
+.widget-mixer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 .16em;
+  max-height: 10em;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.widget-mixer-channel { padding: .35em 0; border-block-end: 1px solid #f4faff1a; text-align: start; }
+.widget-mixer-channel:last-child { border-block-end: 0; }
+.widget-mixer-channel .widget-control { gap: .1em; }
+.widget-control-app-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 590;
+}
+.widget-mixer-channel .widget-control-reading { color: var(--card-secondary); font-size: .86em; font-weight: 570; }
+.widget-mixer-empty { display: block; color: var(--card-secondary); opacity: .66; font-size: .8em; padding: .6em; }
 .widget-trend-chart { display: block; width: 100%; height: clamp(18px, 2.6em, 96px); color: var(--widget-line); }
 .widget.widget-app-launcher { padding: .65em .85em; text-align: start; }
 .widget-app-launcher .widget-v2-button {

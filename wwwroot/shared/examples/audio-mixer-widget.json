@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "widget": "desk.audio-mixer",
+  "name": "应用混音器",
+  "size": "large",
+  "color": "#a8cfff",
+  "permissions": ["actions"],
+  "refreshMs": 1500,
+  "layout": { "columns": 1 },
+  "blocks": [{ "kind": "mixer" }]
+}

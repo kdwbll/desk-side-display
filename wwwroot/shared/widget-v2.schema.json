@@ -24,7 +24,7 @@
   ],
   "if": {
     "required": ["blocks"],
-    "properties": { "blocks": { "contains": { "properties": { "kind": { "enum": ["volume", "seek"] } } } } }
+    "properties": { "blocks": { "contains": { "properties": { "kind": { "enum": ["volume", "microphone", "mixer", "seek"] } } } } }
   },
   "then": {
     "required": ["permissions"],
@@ -266,6 +266,9 @@
             "window.process",
             "volume.percent",
             "volume.muted",
+            "microphone.percent",
+            "microphone.muted",
+            "audio.mixer",
             "power.percent",
             "power.plugged",
             "power.charging",
@@ -421,7 +424,7 @@
           "else": { "not": { "required": ["focus"] } }
         },
         {
-          "if": { "properties": { "kind": { "enum": ["timer", "stopwatch", "pomodoro", "calendar", "volume", "seek"] } }, "required": ["kind"] },
+          "if": { "properties": { "kind": { "enum": ["timer", "stopwatch", "pomodoro", "calendar", "volume", "microphone", "mixer", "seek"] } }, "required": ["kind"] },
           "then": { "not": { "anyOf": [{ "required": ["source"] }, { "required": ["action"] }] } }
         },
         {
@@ -452,6 +455,8 @@
             "pomodoro",
             "calendar",
             "volume",
+            "microphone",
+            "mixer",
             "seek",
             "trend",
             "button",
@@ -646,6 +651,9 @@
     "window.process": "text",
     "volume.percent": "number",
     "volume.muted": "boolean",
+    "microphone.percent": "number",
+    "microphone.muted": "boolean",
+    "audio.mixer": "mixer",
     "power.percent": "number",
     "power.plugged": "boolean",
     "power.charging": "boolean",

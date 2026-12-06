@@ -74,6 +74,8 @@
 
 `volume` 块显示 Windows 默认输出音量和静音状态，`seek` 块显示当前所选播放器的时间轴。两种块都需要声明 `actions`，无需额外设置 `source` 或 `action`。安卓副屏在 Windows 允许组件动作后可以操作，iPhone 网页显示读数。播放进度滑块需要播放器开放时间轴与跳转能力。
 
+`microphone` 块控制 Windows 默认输入设备的增益和静音。 `mixer` 块列出默认输出设备上已有音频会话的应用，最多显示 16 个。两种块都声明 `actions`，通过副屏连接和 Windows 控制面板的组件动作开关控制。iPhone 端可以查看读数。
+
 `trend` 块可用 `source` 绑定 `cpu.usage`、`gpu.usage`、`ram.usage`、`disk.usage`、`cpu.temperature` 或 `gpu.temperature`。显示最近两分钟内已有的采样，缺测时曲线留空。
 
 ## 剪贴板示例

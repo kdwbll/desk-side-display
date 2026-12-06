@@ -20,12 +20,13 @@ window.widgetV2 = (() => {
   };
   const units = {
     ...Object.fromEntries(Object.entries(metrics).map(([id, [, unit]]) => [id, unit])),
-    'power.percent': '%', 'volume.percent': '%', 'weather.temperature': '°C', 'weather.feels': '°C',
+    'power.percent': '%', 'volume.percent': '%', 'microphone.percent': '%', 'weather.temperature': '°C', 'weather.feels': '°C',
     'weather.humidity': '%', 'weather.wind': ' km/h',
     'time.weekprogress': '%', 'time.monthprogress': '%', 'time.yearprogress': '%',
     'network.up': ' B/s', 'network.down': ' B/s', 'music.positionms': ' ms', 'music.durationms': ' ms'
   };
-  const serverGroups = new Set(['clipboard', 'notification', 'window', 'volume', 'power', 'network', 'weather', 'api']);
+  const serverGroups = new Set(['clipboard', 'notification', 'window', 'volume', 'microphone', 'audio',
+    'power', 'network', 'weather', 'api']);
   const frames = {
     fade: [{ opacity: .25 }, { opacity: 1 }],
     pulse: [{ opacity: 1 }, { opacity: .62 }, { opacity: 1 }],
@@ -194,10 +195,15 @@ window.widgetV2 = (() => {
       clipboardVersion = context.data?.['clipboard.sequence'];
     }
 
-    if (block.kind === 'volume' || block.kind === 'seek') {
+    if (['volume', 'microphone', 'seek'].includes(block.kind)) {
       const control = deskWidgetControls.slider(block.kind, execute && (parameters => execute('button-' + index, parameters)));
       box.append(control.element);
       return { box, update(context) { updateLabel(context); control.update(context); } };
+    }
+    if (block.kind === 'mixer') {
+      const control = deskWidgetControls.mixer(execute && (parameters => execute('button-' + index, parameters)));
+      box.append(control.element);
+      return { box, update(context) { updateLabel(context); control.update(context.data); } };
     }
     if (block.kind === 'trend') {
       const chart = deskWidgetControls.trend();
@@ -511,6 +517,7 @@ window.widgetV2 = (() => {
       }] : [])
     ];
     const weatherOnly = blocks.length === 1 && blocks[0].kind === 'weather';
+    if (blocks.length === 1 && blocks[0].kind === 'mixer') tile.classList.add('widget-mixer-only');
     const showTitle = Boolean(widget.name.trim()) && !weatherOnly;
     title.hidden = !showTitle;
     if (weatherOnly) tile.classList.add('widget-weather-only');
@@ -595,6 +602,8 @@ window.widgetV2 = (() => {
     for (const block of manifest.blocks ?? []) {
       if (block.kind === 'weather') keys.add('weather.configured');
       if (block.kind === 'volume') keys.add('volume.percent');
+      if (block.kind === 'microphone') keys.add('microphone.percent');
+      if (block.kind === 'mixer') keys.add('audio.mixer');
       if (block.source) keys.add(block.source);
       texts.push(block.text, block.label);
     }
