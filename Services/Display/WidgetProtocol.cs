@@ -172,7 +172,7 @@ static class WidgetProtocol
                 { Kind: "volume" } when manifest.Permissions?.Contains("actions") == true => new("volume.control"),
                 { Kind: "microphone" } when manifest.Permissions?.Contains("actions") == true => new("microphone.control"),
                 { Kind: "mixer" } when manifest.Permissions?.Contains("actions") == true => new("mixer.control"),
-                { Kind: "seek" } when manifest.Permissions?.Contains("actions") == true => new("music.seek"),
+                { Kind: "seek" } when manifest.Permissions?.Contains("actions") == true => new("media.seek"),
                 var block => block.Action
             };
         return manifest.Actions?.GetValueOrDefault(trigger);

@@ -53,6 +53,23 @@
   text-align: start;
 }
 .widget-seek-track .widget-music-cover { width: 2.48em; border-radius: .38em; }
+.widget-seek-track .widget-video-cover { background: linear-gradient(145deg, #688bb6, #313956); }
+.widget-video-cover::before {
+  position: absolute;
+  inset: 27% 23%;
+  border: 1px solid #f7fcff91;
+  border-radius: 15%;
+  content: '';
+}
+.widget-video-cover::after {
+  position: absolute;
+  inset: 37% 39%;
+  background: #f7fcffd1;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: '';
+}
+.widget-video-cover:has(img:not([hidden]))::before,
+.widget-video-cover:has(img:not([hidden]))::after { display: none; }
 .widget-seek-details { min-width: 0; display: grid; gap: .13em; }
 .widget-seek-title {
   color: var(--card-title);

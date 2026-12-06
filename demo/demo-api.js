@@ -142,6 +142,8 @@ export async function createDemo(notify) {
     return {
       mode, displayRevision, musicSource: source,
       song: track ? { id: track.id, title: track.title, artist: '桌面副屏演示' } : null,
+      media: track ? { id: source + ':' + track.id, title: track.title, cover: track.cover,
+        positionMs: positionAt(player, now), durationMs, canSeek: true, isVideo: false } : null,
       playing: player?.playing ?? false, rate: 1, positionMs: player ? positionAt(player, now) : null,
       positionEstimated: source === 'netease',
       durationMs: player ? durationMs : null, playback: capabilities,
@@ -202,8 +204,8 @@ export async function createDemo(notify) {
       if (block?.kind === 'seek' && widget.manifest.permissions?.includes('actions')) {
         const source = selectedSource();
         const position = params.get('positionMs');
-        if (!source || source !== expected || currentTrack()?.id !== params.get('songId') ||
-            !position || !/^\d+$/.test(position)) return error('歌曲或播放源已切换，请重试。', 409);
+        if (!source || source + ':' + currentTrack()?.id !== params.get('itemId') ||
+            !position || !/^\d+$/.test(position)) return error('媒体已切换，请重试。', 409);
         players[source].position = Math.min(durationMs, Number(position));
         players[source].anchor = performance.now();
         return ok();

@@ -68,6 +68,8 @@ builder.Services.AddSingleton(new DesktopNotes(Environment.GetFolderPath(Environ
 builder.Services.AddSingleton<HardwareMetrics>();
 builder.Services.AddSingleton<MusicPlayers>();
 builder.Services.AddHostedService(service => service.GetRequiredService<MusicPlayers>());
+builder.Services.AddSingleton<CurrentMedia>();
+builder.Services.AddHostedService(service => service.GetRequiredService<CurrentMedia>());
 builder.Services.AddSingleton(service => new UsbBridge(androidTools, displayPort, packaged,
     service.GetRequiredService<IHostApplicationLifetime>(), data));
 if (!iphoneEdition) builder.Services.AddHostedService(service => service.GetRequiredService<UsbBridge>());
@@ -205,11 +207,12 @@ app.MapPost("/api/wireless/clear", async (UsbBridge bridge, CancellationToken to
 });
 
 app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSettings settings, DisplayPages pages,
-    LyricsCatalog catalog, UsbBridge usb, LyricAppearanceSettings appearance) =>
+    LyricsCatalog catalog, UsbBridge usb, LyricAppearanceSettings appearance, CurrentMedia currentMedia) =>
 {
     var (preferences, wallpaper, displayRevision) = settings.Read();
     var playback = player.Read();
     var (musicSource, state) = playback.Select(preferences.MusicSource);
+    var current = currentMedia.Read();
     var availablePresets = pages.Read().Pages.Where(page => page.Kind is "clock" or "photo")
         .Select(page => page.Id).ToArray();
     var idle = preferences.Idle == "hardware" || availablePresets.Contains(preferences.Idle) ? preferences.Idle
@@ -231,6 +234,9 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
     var rate = positionEstimated ? 1 : state.Rate;
     double? position = positionAtSample == null ? null : Math.Min(
         duration ?? double.MaxValue, positionAtSample.Value + (state.Playing ? age * rate : 0));
+    var sameNeteaseTrack = musicSource == MusicPlayers.Netease && current.State.Song != null &&
+        current.State.Song.Id == state.Song?.Id && current.State.Session is { } currentSession &&
+        MusicPlayers.Identify(currentSession.SourceAppUserModelId) == MusicPlayers.Netease;
     var staticLyrics = allowNeteaseText && position == null && labels.Lines.Length > 0;
     var lyricsStatus = state.Status == "choose-source" ? state.Status :
         staticLyrics ? "static-lyrics" :
@@ -265,6 +271,16 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
         mode,
         displayRevision,
         musicSource,
+        media = current.Id == null ? null : new
+        {
+            current.Id,
+            title = current.State.Song?.Title,
+            current.State.IsVideo,
+            positionMs = current.PositionMs() ?? (sameNeteaseTrack ? position : null),
+            durationMs = current.State.DurationMs ?? (sameNeteaseTrack ? duration : null),
+            current.State.CanSeek,
+            cover = current.State.Artwork == null ? null : $"/media/current-cover?v={current.State.Artwork.Version}"
+        },
         lyricAppearance = appearance.Read().Appearance,
         song = state.Song,
         state.Playing,
@@ -345,8 +361,8 @@ app.MapGet("/api/widget-data", async (string page, HttpContext context, DisplayP
 });
 
 app.MapPost("/api/widgets/{id:guid}/action/{trigger}", async (Guid id, string trigger, uint? clipboardVersion, string? historyItem,
-    string? source, int? percent, bool? muted, long? positionMs, string? songId, string? appId,
-    HttpContext context, DisplayPages pages, WidgetSources sources, UsbBridge usb, MusicPlayers music,
+    string? source, int? percent, bool? muted, long? positionMs, string? itemId, string? appId,
+    HttpContext context, DisplayPages pages, WidgetSources sources, UsbBridge usb, MusicPlayers music, CurrentMedia currentMedia,
     KeyboardShortcut keyboard, CancellationToken token) =>
 {
     if (context.Connection.LocalPort != displayPort || usb.Status != "ready" || !sources.Read().Actions)
@@ -360,7 +376,7 @@ app.MapPost("/api/widgets/{id:guid}/action/{trigger}", async (Guid id, string tr
         "volume.control" => WidgetWindows.SetVolume(percent, muted),
         "microphone.control" => WidgetWindows.SetVolume(percent, muted, microphone: true),
         "mixer.control" => WidgetWindows.SetMixer(appId, percent, muted),
-        "music.seek" => await music.SeekAsync(source, songId, positionMs ?? -1, token),
+        "media.seek" => await currentMedia.SeekAsync(itemId, positionMs ?? -1, token),
         _ => await sources.Act(action, music, keyboard, clipboardVersion, historyItem, source, token)
     };
     return error == null ? Results.NoContent() : Error(error, 409);
@@ -424,6 +440,7 @@ app.MapPost("/api/appearance/presets/{id:guid}/{action}",
 });
 
 app.MapGet("/media/cover", (string? v, MusicPlayers player) => ImageResult(player.Selected().State.Artwork, v));
+app.MapGet("/media/current-cover", (string? v, CurrentMedia media) => ImageResult(media.Read().State.Artwork, v));
 app.MapGet("/media/wallpaper", (string? v, PanelSettings settings) => ImageResult(settings.Read().Wallpaper, v));
 app.MapGet("/media/widgets/{id}", (string id, WidgetImages images) =>
     images.Find(id) is { } media ? Results.File(media.Path, media.Type) : Results.NotFound());
@@ -592,7 +609,7 @@ static async Task HandleLanRequest(HttpContext context, RequestDelegate next, La
         return;
     }
     if (path != "/" && path != "/api/state" && path != "/api/pages" && path != "/api/metrics" &&
-        path != "/api/widget-data" && path != "/media/cover" && path != "/media/wallpaper" &&
+        path != "/api/widget-data" && path != "/media/cover" && path != "/media/current-cover" && path != "/media/wallpaper" &&
         !path.StartsWithSegments("/media/widgets") && !path.StartsWithSegments("/display") &&
         !path.StartsWithSegments("/shared"))
     {

@@ -56,9 +56,9 @@ window.deskWidgetControls = (() => {
       return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     }
 
-    function paint(value, max) {
+    function paint(value, max, durationKnown = true) {
       input.style.setProperty('--widget-progress', (value / max) * 100 + '%');
-      const text = volume ? Math.round(value) + '%' : mmss(value) + ' / ' + mmss(max);
+      const text = volume ? Math.round(value) + '%' : durationKnown ? mmss(value) + ' / ' + mmss(max) : '—';
       output.textContent = text;
       input.setAttribute('aria-valuetext', text);
     }
@@ -77,9 +77,12 @@ window.deskWidgetControls = (() => {
       }
       if (dragging || pending || performance.now() < refreshUntil) return;
       input.max = max;
-      input.value = Number.isFinite(value) ? Math.min(max, Math.max(0, Math.round(value))) : 0;
-      paint(input.valueAsNumber, max);
-      if (!Number.isFinite(value)) output.textContent = '—';
+      input.value = Number.isFinite(value) && model.durationKnown !== false ? Math.min(max, Math.max(0, Math.round(value))) : 0;
+      paint(input.valueAsNumber, max, model.durationKnown);
+      if (!Number.isFinite(value) || (!volume && !model.durationKnown)) {
+        output.textContent = !volume && Number.isFinite(value) ? mmss(value) : '—';
+        input.setAttribute('aria-valuetext', output.textContent);
+      }
     }
 
     async function send(parameters) {
@@ -103,29 +106,29 @@ window.deskWidgetControls = (() => {
     input.addEventListener('change', () => {
       const current = dragging ?? model;
       dragging = undefined;
-      if (!canControl(current) || !canControl() || current.songId !== model.songId ||
-          current.source !== model.source) return sync();
+      if (!canControl(current) || !canControl() || current.itemId !== model.itemId) return sync();
       const value = input.valueAsNumber;
       if (volume) void send({ percent: value });
-      else void send({ positionMs: value, songId: current.songId, source: current.source });
+      else void send({ positionMs: value, itemId: current.itemId });
     });
     mute?.addEventListener('click', () => {
       if (canControl() && typeof model.muted === 'boolean') void send({ muted: !model.muted });
     });
     return { element, update({ data, state, application }) {
+      const media = state?.media;
       if (cover) {
-        const name = state?.song?.title || '未播放';
+        const name = media?.title || '未播放';
         if (title.textContent !== name) title.textContent = name;
-        cover.update(state?.song ? state.cover : null);
+        cover.element.classList.toggle('widget-video-cover', Boolean(media?.isVideo));
+        cover.update(media?.cover);
       }
       const channel = microphone ? 'microphone' : 'volume';
       const next = volume
         ? { value: application?.percent ?? data?.[channel + '.percent'],
             muted: application?.muted ?? data?.[channel + '.muted'], max: 100, enabled: true }
-        : { value: state?.positionMs, max: Math.max(1, Math.floor(state?.durationMs ?? 0)),
-            songId: state?.song?.id, source: state?.musicSource,
-            enabled: state?.playback?.canSeek && state?.song?.id && state?.musicSource };
-      if (model?.songId !== next.songId || model?.source !== next.source) refreshUntil = 0;
+        : { value: media?.positionMs, max: Math.max(1, Math.floor(media?.durationMs ?? 0)),
+            durationKnown: media?.durationMs > 0, itemId: media?.id, enabled: media?.canSeek && media?.id };
+      if (model?.itemId !== next.itemId) refreshUntil = 0;
       model = next;
       sync();
     } };

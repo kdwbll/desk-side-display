@@ -40,9 +40,10 @@ sealed record MusicState(
     ImageBytes? Artwork = null,
     MediaSession? Session = null,
     double? EstimatedPositionMs = null,
-    bool CanSeek = false);
+    bool CanSeek = false,
+    bool IsVideo = false);
 
-sealed class MusicSession(string source, ILogger<MusicPlayers> logger)
+sealed class MusicSession(string source, ILogger logger)
 {
     private MusicState state = new();
     private DateTimeOffset nextArtworkRead;
@@ -124,7 +125,8 @@ sealed class MusicSession(string source, ILogger<MusicPlayers> logger)
             Artwork: artwork,
             Session: session,
             EstimatedPositionMs: source == MusicPlayers.Netease && song != null ? estimated : null,
-            CanSeek: controls.IsPlaybackPositionEnabled && validTimeline && duration > 0);
+            CanSeek: controls.IsPlaybackPositionEnabled && validTimeline && duration > 0,
+            IsVideo: (media?.PlaybackType ?? playback.PlaybackType) == Windows.Media.MediaPlaybackType.Video);
     }
 
     private ImageBytes? PollArtwork(Song? song, ImageBytes? artwork, IRandomAccessStreamReference? thumbnail,

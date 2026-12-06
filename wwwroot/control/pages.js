@@ -51,7 +51,8 @@
     blocks: [{ kind: 'clock' }, { kind: 'text', text: '{{time}}\n{{date}}' }]
   };
   const previewData = {
-    state: { song: { title: '窗外有风', artist: '桌面副屏演示' }, positionMs: 65000, durationMs: 188000 },
+    state: { song: { title: '窗外有风', artist: '桌面副屏演示' }, positionMs: 65000, durationMs: 188000,
+      media: { id: 'preview', title: '窗外有风', positionMs: 65000, durationMs: 188000 } },
     hardware: {
       values: { 'cpu.usage': 33, 'cpu.temperature': 65, 'gpu.usage': 6, 'gpu.temperature': 52,
         'gpu.power': 41, 'gpu.clock': 2520, 'gpu.fan': 34, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36,
