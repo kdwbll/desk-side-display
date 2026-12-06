@@ -35,6 +35,11 @@
       name: '音频控制',
       tiles: [['desk.audio-mixer', 32, 60, 554, 880],
         ['desk.microphone', 610, 60, 358, 420], ['desk.volume-control', 610, 520, 358, 420]]
+    },
+    storage: {
+      name: '网络与磁盘',
+      tiles: [['desk.disk-io', 32, 60, 457, 420], ['desk.network', 511, 60, 457, 420],
+        ['desk.disk', 32, 520, 457, 420], ['desk.gateway-latency', 511, 520, 457, 420]]
     }
   };
   const presetSelect = $('page-preset');
@@ -50,13 +55,15 @@
     hardware: {
       values: { 'cpu.usage': 33, 'cpu.temperature': 65, 'gpu.usage': 6, 'gpu.temperature': 52,
         'gpu.power': 41, 'gpu.clock': 2520, 'gpu.fan': 34, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36,
-        'disk.used': 240, 'disk.free': 236, 'disk.total': 476, 'disk.usage': 50.4 },
+        'disk.used': 240, 'disk.free': 236, 'disk.total': 476, 'disk.usage': 50.4,
+        'disk.read': 18454937, 'disk.write': 3921674 },
       gpuName: 'GPU 演示',
       history: Array.from({ length: 60 }, (_, i) => ({ at: 2000 * i,
         values: { 'cpu.usage': 33 + 12 * Math.sin(i / 4) * Math.cos(i / 9) } }))
     },
     data: { 'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
       'volume.percent': 62, 'volume.muted': false, 'power.percent': 81, 'network.down': 2411724, 'network.up': 39321,
+      'network.latency': 3,
       'microphone.percent': 76, 'microphone.muted': false,
       'audio.mixer': [
         { id: 'preview-music', name: 'Apple Music', percent: 56, muted: false },
@@ -73,7 +80,8 @@
   const componentFiles = ['clipboard-widget', 'weather-widget', 'disk-widget', 'network-widget', 'volume-widget',
     'battery-widget', 'timer-widget', 'quick-timer-widget', 'stopwatch-widget', 'pomodoro-widget', 'calendar-widget',
     'time-progress-widget', 'world-clock-widget', 'volume-control-widget', 'media-seek-widget',
-    'app-launcher-widget', 'hardware-trend-widget', 'audio-mixer-widget', 'microphone-widget'];
+    'app-launcher-widget', 'hardware-trend-widget', 'audio-mixer-widget', 'microphone-widget',
+    'disk-io-widget', 'gateway-latency-widget'];
   const trendSources = ['cpu.usage', 'gpu.usage', 'ram.usage', 'disk.usage', 'cpu.temperature', 'gpu.temperature'];
   for (const sample of previewData.hardware.history) {
     for (const source of trendSources.slice(1))
@@ -107,7 +115,7 @@
 
   function updateScene() {
     if (!draft || !preview) return;
-    for (const tile of previewMusic) tile.update({ state: state ?? previewData.state });
+    for (const tile of previewMusic) tile.update({ ...previewData, state: state ?? previewData.state });
     const page = currentPage();
     const scene = preview.querySelector('.layout-preview-scene');
     const appearance = state?.lyricAppearance;
@@ -242,7 +250,8 @@
       if (widget.type === 'clock' || widget.manifest?.version === 2 &&
         (widgetV2.references(widget.manifest).some(source => /^(time|date)(\.|$)/.test(source)) ||
           widget.manifest.blocks?.some(block => block.kind === 'calendar' || block.kind === 'clock'))) previewClocks.push(tile);
-      if (widget.type === 'music') previewMusic.push(tile);
+      if (widget.type === 'music' || widget.manifest?.blocks?.some(block => block.kind === 'seek'))
+        previewMusic.push(tile);
       return tile.element;
     }, () => {
       resetLayout.disabled = false;
@@ -670,7 +679,7 @@
   });
   setInterval(() => {
     const now = new Date();
-    for (const tile of previewClocks) tile.update({ ...previewData, now });
+    for (const tile of previewClocks) tile.update({ ...previewData, now, state: state ?? previewData.state });
   }, 1000);
   load();
 })();

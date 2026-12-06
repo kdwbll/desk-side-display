@@ -95,7 +95,7 @@ sealed class WidgetSources : IDisposable
         var requested = manifests.SelectMany(WidgetProtocol.References)
             .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
         if (lan) requested.RemoveWhere(key => WidgetProtocol.Group(key) is not ("weather" or "power" or "volume" or "microphone") &&
-            key is not ("network.up" or "network.down" or "network.online" or "audio.mixer"));
+            key is not ("network.up" or "network.down" or "network.online" or "network.latency" or "audio.mixer"));
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         var options = Read();
         var groups = requested.Select(WidgetProtocol.Group).ToHashSet(StringComparer.Ordinal);
@@ -115,7 +115,9 @@ sealed class WidgetSources : IDisposable
         if (groups.Contains("volume")) Add(values, WidgetWindows.Volume());
         if (groups.Contains("microphone")) Add(values, WidgetWindows.Volume(microphone: true));
         if (requested.Contains("audio.mixer")) values["audio.mixer"] = WidgetWindows.Mixer();
-        if (groups.Contains("network")) Add(values, WidgetWindows.Network());
+        if (requested.Overlaps(["network.up", "network.down", "network.online", "network.name"]))
+            Add(values, WidgetWindows.Network());
+        if (requested.Contains("network.latency")) values["network.latency"] = await WidgetWindows.GatewayLatency(token);
         if (groups.Contains("notification") && options.Notifications)
         {
             lock (gate)

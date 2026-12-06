@@ -45,6 +45,23 @@
 .widget-control { display: grid; gap: .25em; }
 .widget-control-header { display: flex; align-items: baseline; justify-content: space-between; gap: .6em; }
 .widget-control-header:has(> :only-child) { display: block; }
+.widget-seek-track {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .56em;
+  text-align: start;
+}
+.widget-seek-track .widget-music-cover { width: 2.48em; border-radius: .38em; }
+.widget-seek-details { min-width: 0; display: grid; gap: .13em; }
+.widget-seek-title {
+  color: var(--card-title);
+  font-weight: 640;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.widget-seek-details .widget-control-reading { font-size: .83em; color: var(--card-secondary); }
 .widget-control-reading { font-size: 1.2em; font-weight: 650; font-variant-numeric: tabular-nums; }
 .widget-control-row { display: flex; align-items: center; gap: .4em; }
 .widget-control-slider {
@@ -194,14 +211,17 @@
   font-weight: 540;
   letter-spacing: 0;
 }
-.widget-telemetry-network .widget-v2-value { font-size: 1.28em; }
-.widget-telemetry-network .widget-v2-block {
+:is(.widget-telemetry[data-telemetry="desk.network"], .widget-telemetry[data-telemetry="desk.disk-io"]) .widget-v2-value { font-size: 1.28em; }
+:is(.widget-telemetry[data-telemetry="desk.network"], .widget-telemetry[data-telemetry="desk.disk-io"]) .widget-v2-block {
   display: grid;
   grid-template-columns: 1.1em minmax(0, 1fr);
   align-items: baseline;
   gap: .35em;
 }
-.widget-telemetry-network .widget-v2-label { color: var(--card-secondary); font-size: .92em; }
+:is(.widget-telemetry[data-telemetry="desk.network"], .widget-telemetry[data-telemetry="desk.disk-io"]) .widget-v2-label {
+  color: var(--card-secondary);
+  font-size: .92em;
+}
 .widget-telemetry .widget-v2-progress > .widget-v2-label,
 .widget-telemetry .widget-v2-progress > .widget-v2-value {
   position: absolute;

@@ -72,6 +72,7 @@ static class WidgetProtocol
         ["gpu.temperature"] = "number", ["gpu.power"] = "number", ["gpu.fan"] = "number",
         ["gpu.clock"] = "number", ["ram.used"] = "number", ["ram.total"] = "number", ["ram.usage"] = "number",
         ["disk.used"] = "number", ["disk.free"] = "number", ["disk.total"] = "number", ["disk.usage"] = "number",
+        ["disk.read"] = "number", ["disk.write"] = "number",
         ["clipboard.text"] = "text", ["clipboard.image"] = "image", ["clipboard.files"] = "files",
         ["clipboard.history"] = "history",
         ["notification.title"] = "text", ["notification.body"] = "text", ["notification.app"] = "text",
@@ -80,7 +81,7 @@ static class WidgetProtocol
         ["microphone.percent"] = "number", ["microphone.muted"] = "boolean", ["audio.mixer"] = "mixer",
         ["power.percent"] = "number",
         ["power.plugged"] = "boolean", ["power.charging"] = "boolean", ["network.online"] = "boolean",
-        ["network.name"] = "text", ["network.down"] = "number", ["network.up"] = "number",
+        ["network.name"] = "text", ["network.down"] = "number", ["network.up"] = "number", ["network.latency"] = "number",
         ["weather.temperature"] = "number", ["weather.code"] = "number", ["weather.wind"] = "number",
         ["weather.humidity"] = "number", ["weather.feels"] = "number", ["weather.day"] = "boolean",
         ["weather.place"] = "text", ["weather.configured"] = "boolean", ["weather.stale"] = "boolean"

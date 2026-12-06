@@ -15,7 +15,9 @@ window.deskWidgets = (() => {
     'disk.usage': ['系统盘占用', '%', 100],
     'disk.used': ['系统盘已用', 'GiB', 'disk.total'],
     'disk.free': ['系统盘可用', 'GiB', 'disk.total'],
-    'disk.total': ['系统盘容量', 'GiB', 'disk.total']
+    'disk.total': ['系统盘容量', 'GiB', 'disk.total'],
+    'disk.read': ['磁盘读取', 'B/s', 104857600],
+    'disk.write': ['磁盘写入', 'B/s', 104857600]
   };
   const timeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' });
@@ -37,10 +39,18 @@ window.deskWidgets = (() => {
     if (element.textContent !== text) element.textContent = text;
   }
 
+  function byteRate(value) {
+    return value >= 1048576 ? [1048576, ' MiB/s'] : value >= 1024 ? [1024, ' KiB/s'] : [1, ' B/s'];
+  }
+
   function metricValue(id, values) {
     const amount = values[id];
     if (!Number.isFinite(amount)) return '—';
     const [, unit] = metrics[id];
+    if (unit === 'B/s') {
+      const [scale, suffix] = byteRate(amount);
+      return Math.round(amount / scale * 10) / 10 + suffix;
+    }
     const rounded = unit === 'GB' || unit === 'GiB' ? Math.round(amount * 10) / 10 : Math.round(amount);
     return rounded + (unit === '%' || unit === '°C' ? '' : ' ') + unit;
   }
@@ -214,16 +224,33 @@ window.deskWidgets = (() => {
     return { element: tile, update() {} };
   }
 
-  function makeMusic(widget, control) {
-    const tile = node('article', 'widget widget-' + widget.size + ' widget-music');
-    tile.style.setProperty('--widget-accent', widget.color);
+  function artwork() {
     const cover = node('div', 'widget-music-cover');
+    cover.setAttribute('aria-hidden', 'true');
     const image = node('img');
     image.alt = '';
     image.hidden = true;
-    image.addEventListener('load', () => { image.hidden = false; });
-    image.addEventListener('error', () => { image.hidden = true; });
     cover.append(image);
+    let active;
+    return { element: cover, update(url) {
+      if (url === active) return;
+      active = url;
+      image.hidden = true;
+      if (!url) {
+        image.removeAttribute('src');
+        return;
+      }
+      image.src = url;
+      image.decode().then(() => {
+        if (active === url) image.hidden = false;
+      }).catch(() => {});
+    } };
+  }
+
+  function makeMusic(widget, control) {
+    const tile = node('article', 'widget widget-' + widget.size + ' widget-music');
+    tile.style.setProperty('--widget-accent', widget.color);
+    const cover = artwork();
     const title = node('span', 'widget-music-title');
     const bar = node('div', 'widget-music-progress');
     bar.setAttribute('role', 'progressbar');
@@ -250,18 +277,12 @@ window.deskWidgets = (() => {
       return button;
     });
     transport.append(...buttons);
-    tile.append(cover, title, bar, transport);
-    let url;
+    tile.append(cover.element, title, bar, transport);
     let pending = false;
 
     function update(context) {
       const state = context.state;
-      if (state?.cover !== url) {
-        url = state?.cover;
-        image.hidden = true;
-        if (url) image.src = url;
-        else image.removeAttribute('src');
-      }
+      cover.update(state?.song ? state.cover : null);
       replaceText(title, state?.song?.title || '未播放');
       const ratio = state?.durationMs > 0 && Number.isFinite(state.positionMs)
         ? Math.max(0, Math.min(1, state.positionMs / state.durationMs)) : 0;
@@ -277,5 +298,5 @@ window.deskWidgets = (() => {
     return { element: tile, update };
   }
 
-  return { make, metrics, node };
+  return { make, metrics, node, artwork, byteRate };
 })();

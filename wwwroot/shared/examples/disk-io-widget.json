@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "widget": "desk.disk-io",
+  "name": "磁盘读写",
+  "size": "medium",
+  "color": "#c1b7fa",
+  "layout": { "columns": 1, "gap": 8 },
+  "blocks": [
+    { "kind": "value", "source": "disk.read", "label": "读" },
+    { "kind": "value", "source": "disk.write", "label": "写" }
+  ]
+}

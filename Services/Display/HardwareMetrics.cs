@@ -6,7 +6,7 @@ using System.Text.Json;
 sealed record HardwareSample(long At, Dictionary<string, double?> Values);
 sealed record HardwareReading(Dictionary<string, double?> Values, string? GpuName, HardwareSample[] History);
 
-sealed class HardwareMetrics
+sealed class HardwareMetrics : IDisposable
 {
     private static readonly string SystemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
     private readonly string? nvidiaSmi = new[]
@@ -16,6 +16,7 @@ sealed class HardwareMetrics
             "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")
     }.FirstOrDefault(File.Exists);
     private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly DiskIoCounters diskIo = new();
     private CpuTimes previousCpu = ReadCpu();
     private long sampledAt;
     private long sensorsSampledAt;
@@ -43,6 +44,7 @@ sealed class HardwareMetrics
                 reading["ram.usage"] = 100d * used / memory.TotalPhysical;
             }
             ReadSystemDisk(reading);
+            diskIo.Sample(reading);
             var vendorSensors = await sensorsTask;
             reading["cpu.temperature"] = vendorSensors
                 .Where(value => (value.Identifier ?? "").StartsWith("/cpu", StringComparison.OrdinalIgnoreCase) &&
@@ -70,6 +72,12 @@ sealed class HardwareMetrics
             return cached;
         }
         finally { gate.Release(); }
+    }
+
+    public void Dispose()
+    {
+        diskIo.Dispose();
+        gate.Dispose();
     }
 
     private static void ReadSystemDisk(Dictionary<string, double?> values)

@@ -1,7 +1,7 @@
 'use strict';
 
 window.widgetV2 = (() => {
-  const { node, metrics } = deskWidgets;
+  const { node, metrics, byteRate } = deskWidgets;
   const iconBase = new URL('./icons/', document.currentScript.src);
   const pictureIcons = new Set(['disk', 'network', 'volume', 'battery', 'calendar-time', 'progress-time',
     'focus-time', 'stopwatch-time', 'world-time', 'quick-time']);
@@ -10,7 +10,8 @@ window.widgetV2 = (() => {
     ['desk.battery', 'battery'], ['desk.timer', 'clock'], ['desk.stopwatch', 'stopwatch-time'],
     ['desk.pomodoro', 'focus-time'], ['desk.calendar', 'calendar-time'], ['desk.time-progress', 'progress-time'],
     ['desk.world-clock', 'world-time'], ['desk.quick-timer', 'quick-time'],
-    ['desk.volume-control', 'volume'], ['desk.hardware-trend', 'progress-time']
+    ['desk.volume-control', 'volume'], ['desk.hardware-trend', 'progress-time'],
+    ['desk.disk-io', 'disk'], ['desk.gateway-latency', 'network']
   ]);
   const token = /\{\{([a-z0-9][a-z0-9_-]*(?:\.[a-z0-9_-]+)*)\}\}/g;
   const actionsByTile = new WeakMap();
@@ -23,7 +24,8 @@ window.widgetV2 = (() => {
     'power.percent': '%', 'volume.percent': '%', 'microphone.percent': '%', 'weather.temperature': '°C', 'weather.feels': '°C',
     'weather.humidity': '%', 'weather.wind': ' km/h',
     'time.weekprogress': '%', 'time.monthprogress': '%', 'time.yearprogress': '%',
-    'network.up': ' B/s', 'network.down': ' B/s', 'music.positionms': ' ms', 'music.durationms': ' ms'
+    'network.up': ' B/s', 'network.down': ' B/s', 'network.latency': ' ms',
+    'music.positionms': ' ms', 'music.durationms': ' ms'
   };
   const serverGroups = new Set(['clipboard', 'notification', 'window', 'volume', 'microphone', 'audio',
     'power', 'network', 'weather', 'api']);
@@ -117,12 +119,13 @@ window.widgetV2 = (() => {
     if (typeof value === 'string' && !value.startsWith('data:image/')) return value;
     if (typeof value === 'boolean') return value ? '是' : '否';
     if (!Number.isFinite(value)) return fallback;
-    const network = format.unit == null && (source === 'network.up' || source === 'network.down');
-    const [scale, unit] = network
-      ? (value >= 1048576 ? [1048576, ' MiB/s'] : value >= 1024 ? [1024, ' KiB/s'] : [1, ' B/s'])
+    if (source === 'network.latency' && value === 0 && format.unit == null && format.digits == null) return '<1 ms';
+    const speed = format.unit == null && ['network.up', 'network.down', 'disk.read', 'disk.write'].includes(source);
+    const [scale, unit] = speed
+      ? byteRate(value)
       : [1, format.unit ?? units[source] ?? ''];
     const amount = value / scale;
-    const digits = format.digits ?? (network || /^(ram|disk)\./.test(source ?? '') ? 1 : 0);
+    const digits = format.digits ?? (speed || /^(ram|disk)\./.test(source ?? '') ? 1 : 0);
     let number;
     try {
       number = new Intl.NumberFormat(format.locale ?? 'zh-CN', { maximumFractionDigits: digits }).format(amount);
@@ -384,7 +387,7 @@ window.widgetV2 = (() => {
 
   function setReading(line, value) {
     if (line.textContent === value) return;
-    const parts = value.match(/^(.*?)(\s*(?:GiB|MiB\/s|KiB\/s|B\/s|%))$/u);
+    const parts = value.match(/^(.*?)(\s*(?:GiB|MiB\/s|KiB\/s|B\/s|ms|%))$/u);
     if (parts) line.replaceChildren(parts[1], node('span', 'widget-reading-unit', parts[2]));
     else line.textContent = value;
   }

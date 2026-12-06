@@ -93,6 +93,7 @@
 .widget-placed .widget-keycaps kbd { padding: min(.22em, 2cqh) min(.42em, 5cqw); }
 .widget-placed > .widget-music { font-size: clamp(4px, min(8.1cqw, 9.2cqh), 25px); }
 .widget-placed .widget-music-cover { width: min(85cqw, 47cqh, 8.6em); }
+.widget-placed .widget-seek-track .widget-music-cover { width: min(28cqw, 35cqh, 2.48em); }
 .widget-placed .widget-music-button { width: min(31%, 21cqh, 2.1em); }
 .widget-placed .widget-music-progress { min-height: 2px; }
 .widget-placed > .widget-weather-only { padding: 0; overflow: hidden; }

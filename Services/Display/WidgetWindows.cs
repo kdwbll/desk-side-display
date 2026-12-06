@@ -3,7 +3,9 @@ using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Net;
 using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -23,6 +25,7 @@ static partial class WidgetWindows
     });
     private static readonly object NetworkGate = new();
     private static (string Id, long ReadingAt, long Received, long Sent, double? Down, double? Up)? previousNetwork;
+    private static (IPAddress Address, long Started, Task<long?> Reading)? previousGateway;
 
     public static uint ClipboardVersion => GetClipboardSequenceNumber();
 
@@ -155,10 +158,7 @@ static partial class WidgetWindows
         {
             try
             {
-                var adapter = NetworkInterface.GetAllNetworkInterfaces().Where(item =>
-                    item.OperationalStatus == OperationalStatus.Up &&
-                    item.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
-                    .OrderByDescending(item => item.GetIPProperties().GatewayAddresses.Count > 0).FirstOrDefault();
+                var adapter = ActiveNetwork();
                 if (adapter == null) return new() { ["network.online"] = false };
                 var counts = adapter.GetIPStatistics();
                 var now = Stopwatch.GetTimestamp();
@@ -180,6 +180,57 @@ static partial class WidgetWindows
             }
             catch (NetworkInformationException) { return new(); }
         }
+    }
+
+    private static NetworkInterface? ActiveNetwork() => NetworkInterface.GetAllNetworkInterfaces().Where(item =>
+        item.OperationalStatus == OperationalStatus.Up &&
+        item.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
+        .OrderByDescending(item => item.GetIPProperties().GatewayAddresses.Any(entry => UsableGateway(entry.Address)))
+        .FirstOrDefault();
+
+    private static bool UsableGateway(IPAddress address) =>
+        !IPAddress.IsLoopback(address) && !address.Equals(IPAddress.Any) && !address.Equals(IPAddress.IPv6Any) &&
+        !address.IsIPv6Multicast && !address.Equals(IPAddress.Broadcast);
+
+    public static async Task<long?> GatewayLatency(CancellationToken token)
+    {
+        Task<long?> sample;
+        lock (NetworkGate)
+        {
+            IPAddress? address;
+            try
+            {
+                address = ActiveNetwork()?.GetIPProperties().GatewayAddresses.Select(item => item.Address)
+                    .Where(UsableGateway).OrderByDescending(item => item.AddressFamily == AddressFamily.InterNetwork)
+                    .FirstOrDefault();
+            }
+            catch (NetworkInformationException) { address = null; }
+            if (address == null)
+            {
+                previousGateway = null;
+                return null;
+            }
+            if (previousGateway is { } cached && cached.Address.Equals(address) &&
+                Stopwatch.GetElapsedTime(cached.Started) < TimeSpan.FromSeconds(4))
+                sample = cached.Reading;
+            else
+            {
+                sample = PingGateway(address);
+                previousGateway = (address, Stopwatch.GetTimestamp(), sample);
+            }
+        }
+        return await sample.WaitAsync(token);
+    }
+
+    private static async Task<long?> PingGateway(IPAddress address)
+    {
+        using var ping = new Ping();
+        try
+        {
+            var reply = await ping.SendPingAsync(address, 850);
+            return reply.Status == IPStatus.Success ? reply.RoundtripTime : null;
+        }
+        catch (PingException) { return null; }
     }
 
     private const int RenderAudio = 0;

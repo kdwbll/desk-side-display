@@ -11,6 +11,8 @@ window.deskWidgetControls = (() => {
     const element = node('div', 'widget-control');
     const header = node('div', 'widget-control-header');
     const output = node('span', 'widget-control-reading');
+    const cover = volume ? null : deskWidgets.artwork();
+    const title = cover ? node('span', 'widget-seek-title') : null;
     const row = node('div', 'widget-control-row');
     const input = node('input', 'widget-control-slider');
     const mute = volume ? node('button', 'widget-control-mute') : null;
@@ -18,8 +20,15 @@ window.deskWidgetControls = (() => {
     input.min = 0;
     input.max = volume ? 100 : 1;
     input.setAttribute('aria-label', volume ? (applicationName ? applicationName + ' 音量' : channelName) : '播放进度');
-    if (applicationName) header.append(node('span', 'widget-control-app-name', applicationName));
-    header.append(output);
+    if (cover) {
+      const details = node('div', 'widget-seek-details');
+      details.append(title, output);
+      header.className = 'widget-seek-track';
+      header.append(cover.element, details);
+    } else {
+      if (applicationName) header.append(node('span', 'widget-control-app-name', applicationName));
+      header.append(output);
+    }
     element.append(header, row);
     if (mute) {
       mute.type = 'button';
@@ -104,6 +113,11 @@ window.deskWidgetControls = (() => {
       if (canControl() && typeof model.muted === 'boolean') void send({ muted: !model.muted });
     });
     return { element, update({ data, state, application }) {
+      if (cover) {
+        const name = state?.song?.title || '未播放';
+        if (title.textContent !== name) title.textContent = name;
+        cover.update(state?.song ? state.cover : null);
+      }
       const channel = microphone ? 'microphone' : 'volume';
       const next = volume
         ? { value: application?.percent ?? data?.[channel + '.percent'],

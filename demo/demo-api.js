@@ -163,6 +163,7 @@ export async function createDemo(notify) {
       'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
       'weather.humidity': 54, 'weather.day': true, 'weather.place': sources.weatherPlace || '示例地点',
       'weather.configured': true, 'network.online': true, 'network.down': 2411724, 'network.up': 39321,
+      'network.latency': 3,
       'volume.percent': systemVolume.percent, 'volume.muted': systemVolume.muted, 'power.percent': 81, 'power.plugged': true,
       'microphone.percent': microphone.percent, 'microphone.muted': microphone.muted, 'audio.mixer': mixer,
       'clipboard.sequence': sources.clipboard ? 1 : null,

@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "widget": "desk.gateway-latency",
+  "name": "网关延迟",
+  "size": "medium",
+  "color": "#7de8c8",
+  "refreshMs": 4000,
+  "layout": { "columns": 1, "gap": 6 },
+  "blocks": [
+    { "kind": "value", "source": "network.latency" }
+  ]
+}
