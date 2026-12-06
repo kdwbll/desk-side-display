@@ -94,7 +94,8 @@ sealed class WidgetSources : IDisposable
             .Select(widget => widget.Manifest!).ToArray();
         var requested = manifests.SelectMany(WidgetProtocol.References)
             .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
-        if (lan) requested.RemoveWhere(key => WidgetProtocol.Group(key) is not ("weather" or "power" or "volume"));
+        if (lan) requested.RemoveWhere(key => WidgetProtocol.Group(key) is not ("weather" or "power" or "volume") &&
+            key is not ("network.up" or "network.down" or "network.online"));
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         var options = Read();
         var groups = requested.Select(WidgetProtocol.Group).ToHashSet(StringComparer.Ordinal);

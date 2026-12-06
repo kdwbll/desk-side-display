@@ -31,7 +31,7 @@ sealed class DisplayPages
     private static readonly string[] Metrics =
     [
         "cpu.usage", "cpu.temperature", "gpu.usage", "gpu.temperature", "gpu.power",
-        "gpu.fan", "gpu.clock", "ram.used", "ram.total", "ram.usage"
+        "gpu.fan", "gpu.clock", "ram.used", "ram.total", "ram.usage", "disk.used", "disk.free", "disk.total", "disk.usage"
     ];
     private static readonly string[] Tokens =
         [.. Metrics, "time", "date", "music.title", "music.artist", "music.progress", "music.duration", "gpu.name"];

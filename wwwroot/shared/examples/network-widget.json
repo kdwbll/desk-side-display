@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "widget": "desk.network",
+  "kind": "hardware",
+  "name": "网络速率",
+  "size": "medium",
+  "color": "#7de8c8",
+  "refreshMs": 2000,
+  "layout": { "columns": 1, "gap": 8 },
+  "blocks": [
+    { "kind": "value", "source": "network.down", "label": "↓" },
+    { "kind": "value", "source": "network.up", "label": "↑" }
+  ]
+}

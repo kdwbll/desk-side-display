@@ -35,7 +35,8 @@ export const samples = {
 
 export const metrics = {
   values: { 'cpu.usage': 33, 'cpu.temperature': 65, 'gpu.usage': 6, 'gpu.temperature': 52, 'gpu.power': 41,
-    'gpu.fan': 34, 'gpu.clock': 2520, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36 },
+    'gpu.fan': 34, 'gpu.clock': 2520, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36,
+    'disk.used': 240, 'disk.free': 236, 'disk.total': 476, 'disk.usage': 50.4 },
   gpuName: '示例 GPU'
 };
 

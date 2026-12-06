@@ -239,6 +239,10 @@
             "ram.used",
             "ram.total",
             "ram.usage",
+            "disk.used",
+            "disk.free",
+            "disk.total",
+            "disk.usage",
             "clipboard.text",
             "clipboard.image",
             "clipboard.files",
@@ -396,6 +400,13 @@
       ],
       "if": { "properties": { "kind": { "const": "weather" } } },
       "else": { "not": { "required": ["transparency"] } },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "timer" } }, "required": ["kind"] },
+          "then": { "not": { "anyOf": [{ "required": ["source"] }, { "required": ["action"] }] } },
+          "else": { "not": { "required": ["durationSeconds"] } }
+        }
+      ],
       "properties": {
         "kind": {
           "enum": [
@@ -408,6 +419,7 @@
             "ring",
             "progress",
             "clock",
+            "timer",
             "button",
             "icon"
           ]
@@ -430,6 +442,7 @@
             "network",
             "volume",
             "notification",
+            "disk",
             "file",
             "image",
             "sun",
@@ -517,6 +530,13 @@
           "maximum": 100,
           "default": 30,
           "description": "天气背景透光度。0 为实色，100 为透明。"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400,
+          "default": 300,
+          "description": "timer 块的初始倒计时秒数。手机本地计时。"
         }
       }
     }
@@ -548,6 +568,10 @@
     "ram.used": "number",
     "ram.total": "number",
     "ram.usage": "number",
+    "disk.used": "number",
+    "disk.free": "number",
+    "disk.total": "number",
+    "disk.usage": "number",
     "clipboard.text": "text",
     "clipboard.image": "image",
     "clipboard.files": "files",

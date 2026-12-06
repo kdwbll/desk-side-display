@@ -11,7 +11,11 @@ window.deskWidgets = (() => {
     'gpu.clock': ['GPU 核心频率', 'MHz', 3000],
     'ram.used': ['内存已用', 'GB', 'ram.total'],
     'ram.total': ['内存总量', 'GB', 'ram.total'],
-    'ram.usage': ['内存占用', '%', 100]
+    'ram.usage': ['内存占用', '%', 100],
+    'disk.usage': ['系统盘占用', '%', 100],
+    'disk.used': ['系统盘已用', 'GiB', 'disk.total'],
+    'disk.free': ['系统盘可用', 'GiB', 'disk.total'],
+    'disk.total': ['系统盘容量', 'GiB', 'disk.total']
   };
   const timeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' });
@@ -37,7 +41,7 @@ window.deskWidgets = (() => {
     const amount = values[id];
     if (!Number.isFinite(amount)) return '—';
     const [, unit] = metrics[id];
-    const rounded = unit === 'GB' ? Math.round(amount * 10) / 10 : Math.round(amount);
+    const rounded = unit === 'GB' || unit === 'GiB' ? Math.round(amount * 10) / 10 : Math.round(amount);
     return rounded + (unit === '%' || unit === '°C' ? '' : ' ') + unit;
   }
 
@@ -50,6 +54,8 @@ window.deskWidgets = (() => {
         return available(['gpu.temperature', 'gpu.power']).join(' · ') || '传感器未提供';
       case 'ram.used':
         return Number.isFinite(values['ram.total']) ? '共 ' + metricValue('ram.total', values) : '物理内存';
+      case 'disk.usage':
+        return Number.isFinite(values['disk.free']) ? '可用 ' + metricValue('disk.free', values) : '读数未提供';
       case 'gpu.temperature': {
         const [fan] = available(['gpu.fan']);
         return [fan && '风扇 ' + fan, ...available(['gpu.clock'])].filter(Boolean).join(' · ') || '核心温度';

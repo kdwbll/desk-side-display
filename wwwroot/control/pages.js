@@ -14,6 +14,13 @@
     text: '便签', metric: '硬件仪表', shortcut: '键盘快捷键', custom: '自定义'
   };
   const presets = { clock: ['全屏时钟', '时钟'], photo: ['全屏相框', '相框'] };
+  const monitorTiles = [
+    ['desk.disk', 32, 66, 458, 422],
+    ['desk.network', 508, 66, 460, 422],
+    ['desk.volume', 32, 518, 220, 416],
+    ['desk.battery', 270, 518, 220, 416],
+    ['desk.timer', 508, 518, 460, 416]
+  ];
   const presetSelect = $('page-preset');
   const presetAdd = $('page-add-preset');
   const example = {
@@ -26,16 +33,19 @@
     state: { song: { title: '窗外有风', artist: '桌面副屏演示' }, positionMs: 65000, durationMs: 188000 },
     hardware: {
       values: { 'cpu.usage': 33, 'cpu.temperature': 65, 'gpu.usage': 6, 'gpu.temperature': 52,
-        'gpu.power': 41, 'gpu.clock': 2520, 'gpu.fan': 34, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36 },
+        'gpu.power': 41, 'gpu.clock': 2520, 'gpu.fan': 34, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36,
+        'disk.used': 240, 'disk.free': 236, 'disk.total': 476, 'disk.usage': 50.4 },
       gpuName: 'GPU 演示'
     },
     data: { 'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
+      'volume.percent': 62, 'power.percent': 81, 'network.down': 2411724, 'network.up': 39321,
       'weather.humidity': 54, 'weather.day': true, 'weather.place': '示例地点', 'weather.configured': true,
       'clipboard.history': [{ id: 'preview', kind: 'text', text: '剪贴板示例', copiedAt: '2026-01-01T10:00:00Z' }] }
   };
   const sizes = [['small', '小'], ['medium', '中'], ['large', '大']];
   const weatherShapes = [['card', '卡片'], ['round', '圆形'], ['capsule', '胶囊'], ['square', '方形']];
-  const componentFiles = ['clipboard-widget', 'weather-widget'];
+  const componentFiles = ['clipboard-widget', 'weather-widget', 'disk-widget', 'network-widget', 'volume-widget',
+    'battery-widget', 'timer-widget'];
   const screenshotKeys = [
     ['Win+Shift+S', '区域截图 · Win+Shift+S'],
     ['PrintScreen', '截屏键 · PrintScreen'],
@@ -153,6 +163,8 @@
     const full = draft.pages.length >= pageLimit;
     $('page-add').disabled = full;
     const available = Object.entries(presets).filter(([id]) => !draft.pages.some(page => page.id === id));
+    if (monitorTiles.every(([id]) => bundled.some(manifest => manifest.widget === id)))
+      available.push(['monitor', ['桌面监控']]);
     const previous = presetSelect.value;
     presetSelect.replaceChildren(new Option('页面预设', ''),
       ...available.map(([id, [label]]) => new Option(label, id)));
@@ -360,6 +372,25 @@
       label.append(value, slider);
       fields.append(label);
     });
+    const timers = widget.manifest?.blocks?.filter(block => block.kind === 'timer') ?? [];
+    timers.forEach((timer, index) => {
+      const label = node('label', '', '时长（秒）' + (timers.length > 1 ? ' ' + (index + 1) : ''));
+      const input = node('input');
+      input.type = 'number';
+      input.min = 1;
+      input.max = 86400;
+      input.step = 1;
+      input.value = timer.durationSeconds ?? 300;
+      input.addEventListener('change', () => {
+        if (Number.isInteger(input.valueAsNumber))
+          timer.durationSeconds = Math.max(1, Math.min(86400, input.valueAsNumber));
+        input.value = timer.durationSeconds ?? 300;
+        refreshPreview();
+        save.disabled = !dirty();
+      });
+      label.append(input);
+      fields.append(label);
+    });
     if (widget.type === 'custom') fields.append(button('编辑组件 JSON', () => {
       replacing = { id: widget.id, page: page.id };
       const manifest = { ...widget.manifest, name: widget.name, color: widget.color, size: widget.size };
@@ -449,9 +480,22 @@
   presetSelect.addEventListener('change', () => { presetAdd.disabled = !presetSelect.value; });
   presetAdd.addEventListener('click', () => {
     const id = presetSelect.value;
-    if (!Object.hasOwn(presets, id) || draft.pages.length >= pageLimit || draft.pages.some(page => page.id === id)) return;
-    selected = id;
-    draft.pages.push({ id, kind: id, name: presets[id][1], color: '#171923', widgets: [] });
+    if (draft.pages.length >= pageLimit) return;
+    if (id === 'monitor') {
+      const widgets = monitorTiles.map(([key, x, y, width, height]) => {
+        const manifest = structuredClone(bundled.find(item => item.widget === key));
+        return {
+          id: crypto.randomUUID(), type: 'custom', name: manifest.name, size: manifest.size, color: manifest.color, manifest,
+          placement: { x, y, width, height }
+        };
+      });
+      selected = crypto.randomUUID().replaceAll('-', '');
+      draft.pages.push({ id: selected, kind: 'custom', name: '', color: '#111a29', widgets });
+    } else {
+      if (!Object.hasOwn(presets, id) || draft.pages.some(page => page.id === id)) return;
+      selected = id;
+      draft.pages.push({ id, kind: id, name: presets[id][1], color: '#171923', widgets: [] });
+    }
     render();
   });
   permission.addEventListener('change', () => {

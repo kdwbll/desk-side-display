@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "widget": "desk.disk",
+  "kind": "hardware",
+  "name": "系统盘",
+  "size": "medium",
+  "color": "#a3a6fa",
+  "layout": { "columns": 1, "gap": 7 },
+  "blocks": [
+    { "kind": "value", "source": "disk.free", "format": { "unit": " GiB" } },
+    { "kind": "progress", "source": "disk.usage", "label": "已用容量百分比" }
+  ]
+}

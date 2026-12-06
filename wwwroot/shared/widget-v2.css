@@ -42,6 +42,73 @@
 }
 .widget-v2-label { display: block; font-size: .72em; padding-bottom: .2em; }
 .widget-v2-value { font-variant-numeric: tabular-nums; }
+.widget-v2-icon-image { display: block; width: min(1.65em, 100%); height: auto; margin-inline: auto; }
+.widget.widget-telemetry {
+  padding: .75em 1em;
+  gap: .55em;
+  justify-items: stretch;
+  text-align: start;
+  --glass-rim-light: linear-gradient(135deg, #e4f2ff4f, #edf8ff0b 38%, #bedfff1e);
+}
+.widget-telemetry-heading { display: flex; align-items: center; gap: .45em; min-width: 0; }
+.widget-telemetry-heading .widget-label {
+  color: var(--card-secondary);
+  font-weight: 530;
+  letter-spacing: .015em;
+  font-size: .75em;
+}
+.widget-telemetry-heading .widget-v2-icon-image { width: 1.06em; flex: none; margin: 0; }
+.widget-telemetry-heading .widget-v2-symbol { font-size: 1.15em; line-height: .9; flex: none; }
+.widget-telemetry .widget-v2-block { min-height: 0; line-height: 1.06; }
+.widget-telemetry .widget-v2-value, .widget-timer time {
+  color: var(--widget-ink);
+  font-size: 1.52em;
+  font-weight: 660;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.widget-reading-unit {
+  color: var(--card-secondary);
+  font-size: .54em;
+  font-weight: 540;
+  letter-spacing: 0;
+}
+.widget-telemetry-network .widget-v2-value { font-size: 1.28em; }
+.widget-telemetry-network .widget-v2-block {
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 1fr);
+  align-items: baseline;
+  gap: .35em;
+}
+.widget-telemetry-network .widget-v2-label { color: var(--card-secondary); font-size: .92em; }
+.widget-telemetry .widget-v2-progress > .widget-v2-label,
+.widget-telemetry .widget-v2-progress > .widget-v2-value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.widget-telemetry .widget-v2-bar { height: .24em; margin: .15em 0 0; }
+.widget-timer { display: flex; align-items: center; justify-content: space-between; gap: .4em .7em; flex-wrap: wrap; }
+.widget-timer-controls { display: flex; gap: .35em; }
+.widget-timer-button {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  width: 1.85em;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #e6f5ff22;
+  border-radius: 50%;
+  color: var(--widget-ink);
+  background: #e6f5ff0c;
+  font: inherit;
+  cursor: pointer;
+}
+.widget-timer-button:disabled { opacity: .45; cursor: default; }
+.widget-timer-button:focus-visible { outline: 2px solid var(--widget-line); outline-offset: 2px; }
 .widget-v2-meter { margin-inline: auto; }
 .widget-v2-meter::before { background: conic-gradient(var(--widget-line) var(--widget-progress), #8884 0); }
 .widget-v2-meter .widget-v2-value { grid-area: 1 / 1; font-weight: 650; }

@@ -41,6 +41,7 @@
 | `window.*` | Windows 前台窗口标题和进程名 | 声明 `window`，并在面板开启 |
 | `volume.*` | Windows 默认输出设备的音量、静音状态 | — |
 | `network.*`、`power.*` | 网络名称、联通状态、收发速度（B/s）、电量、供电与充电状态 | — |
+| `disk.*` | Windows 系统盘已用、可用和总容量（GiB）及占用率（%） | — |
 | `weather.*` | 当前温度、体感温度、WMO 天气代码、风速、湿度、昼夜状态和地点名称 | 声明 `weather`，并在面板填写经纬度 |
 | `api.<别名>.<路径>` | 用户注册接口的 JSON 标量。可用 `api.desk.rooms.0.temperature` 访问数组元素 | 声明 `interfaces`，并在面板注册别名 |
 
@@ -89,6 +90,8 @@ v1 导入和已保存的 v1 组件可继续使用。要迁移，可在「编辑�
 
 保存界面时，自定义组件会同步加入 Windows 面板的可复用列表。同一个 `widget` 标识共用一份定义，每次添加会创建独立的组件实例。随附的[天气组件](../wwwroot/shared/examples/weather-widget.json)用 `kind: "weather"` 的布局块，把 `shape` 设为 `card`、`round`、`capsule` 或 `square`。可选的 `transparency` 为 0 到 100 的整数，默认 30。0 为实色，100 为透明。动画来自当前天气与系统的减少动态效果设置。
 
+[倒计时组件](../wwwroot/shared/examples/timer-widget.json)的布局块使用 `kind: "timer"`。`durationSeconds` 的范围为 1–86400，缺省为 300。控制台可直接调整秒数，手机上可开始、暂停和重置。每台设备在本地保存各组件的计时进度。
+
 ## v1 示例
 
 ```json
@@ -111,6 +114,7 @@ v1 导入和已保存的 v1 组件可继续使用。要迁移，可在「编辑�
 | CPU | `{{cpu.usage}}`、`{{cpu.temperature}}` |
 | GPU | `{{gpu.name}}`、`{{gpu.usage}}`、`{{gpu.temperature}}`、`{{gpu.power}}`、`{{gpu.fan}}`、`{{gpu.clock}}` |
 | 内存 | `{{ram.used}}`、`{{ram.total}}`、`{{ram.usage}}` |
+| 系统盘 | `{{disk.used}}`、`{{disk.free}}`、`{{disk.total}}`、`{{disk.usage}}` |
 
 模板文本以纯文字显示。缺失的读数显示为 `—`，数值自动附带单位。需要发送快捷键时，在控制面板添加内置「键盘快捷键」组件并启用 USB 快捷键。
 

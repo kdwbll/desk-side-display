@@ -47,10 +47,10 @@ const phonePages = (() => {
 
   function createPageView(page) {
     const expanded = page.kind === 'hardware' || page.kind === 'custom';
-    const custom = page.widgets.filter(widget => widget.type === 'custom' && widget.manifest?.version === 2);
+    const custom = page.widgets.filter(widget => widget.type === 'custom' && widget.manifest);
     const references = custom.map(widget => [widget, widgetV2.references(widget.manifest)]);
     const tiles = page.widgets.map(widget => widget.type === 'custom' && widget.manifest?.version === 2
-      ? widgetV2.make(widget, capability && actionsEnabled ? runAction : null)
+      ? widgetV2.make(widget, capability && actionsEnabled ? runAction : null, true)
       : deskWidgets.make(widget, capability && shortcutsEnabled ? press : null,
         capability && actionsEnabled ? controlMusic : null, openNote));
     const clipboardPage = widgetPlacement.isClipboardPage(page);
@@ -59,11 +59,10 @@ const phonePages = (() => {
     const rects = free ? widgetPlacement.resolve(page) : null;
     const roots = free ? tiles.map((tile, i) => widgetPlacement.frame(tile.element, rects[i]))
       : tiles.map(tile => tile.element);
-    const needsMetrics = page.kind === 'hardware' || page.widgets.some(widget =>
-      widget.type === 'metric' || (widget.type === 'custom' && (widget.manifest.gauge ||
-        /\{\{(?:cpu|gpu|ram)\./.test(widget.manifest.template + ' ' + (widget.manifest.detail ?? ''))))) ||
-      references.some(([, keys]) => keys.some(key => /^(cpu|gpu|ram)\./.test(key)));
-    const intervals = references.filter(([, keys]) => keys.some(key => widgetV2.serverGroups.has(key.split('.')[0])))
+    const needsMetrics = page.kind === 'hardware' || page.widgets.some(widget => widget.type === 'metric') ||
+      references.some(([, keys]) => keys.some(key => key === 'gpu.name' || Object.hasOwn(deskWidgets.metrics, key)));
+    const intervals = references.filter(([widget, keys]) => widget.manifest.version === 2 &&
+      keys.some(key => widgetV2.serverGroups.has(key.split('.')[0])))
       .map(([widget]) => widget.manifest.refreshMs ?? 2000);
     const needsWeather = references.some(([, keys]) => keys.some(key => key.startsWith('weather.')));
     return { page, expanded, tiles, roots, free, clipboardPage, needsMetrics, dataDue: 0,

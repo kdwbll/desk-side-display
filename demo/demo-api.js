@@ -154,7 +154,8 @@ export async function createDemo(notify) {
     return {
       'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
       'weather.humidity': 54, 'weather.day': true, 'weather.place': sources.weatherPlace || '示例地点',
-      'weather.configured': true, 'network.connected': true, 'volume.level': 44,
+      'weather.configured': true, 'network.online': true, 'network.down': 2411724, 'network.up': 39321,
+      'volume.percent': 62, 'volume.muted': false, 'power.percent': 81, 'power.plugged': true,
       'clipboard.sequence': sources.clipboard ? 1 : null,
       'clipboard.text': sources.clipboard ? '欢迎体验桌面副屏' : null,
       'clipboard.history': sources.clipboard ? [

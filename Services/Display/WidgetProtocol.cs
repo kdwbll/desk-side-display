@@ -29,7 +29,8 @@ sealed record WidgetBlock(string Kind, string? Source = null, string? Text = nul
     int? Span = null, int? Rows = null, string? Align = null, double? FontScale = null, double? Min = null,
     double? Max = null, WidgetFormat? Format = null, WidgetAction? Action = null,
     bool? HideWhenEmpty = null, string? FileDisplay = null, string? Shape = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Transparency = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Transparency = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DurationSeconds = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 sealed record WidgetLayout(int? Columns = null, int? Gap = null, int? Padding = null, string? Align = null,
     bool? FirstPresent = null);
@@ -64,6 +65,7 @@ static class WidgetProtocol
         ["cpu.usage"] = "number", ["cpu.temperature"] = "number", ["gpu.usage"] = "number",
         ["gpu.temperature"] = "number", ["gpu.power"] = "number", ["gpu.fan"] = "number",
         ["gpu.clock"] = "number", ["ram.used"] = "number", ["ram.total"] = "number", ["ram.usage"] = "number",
+        ["disk.used"] = "number", ["disk.free"] = "number", ["disk.total"] = "number", ["disk.usage"] = "number",
         ["clipboard.text"] = "text", ["clipboard.image"] = "image", ["clipboard.files"] = "files",
         ["clipboard.history"] = "history",
         ["notification.title"] = "text", ["notification.body"] = "text", ["notification.app"] = "text",
@@ -158,7 +160,7 @@ static class WidgetProtocol
 
     private static bool ValidBlock(WidgetBlock block, int columns)
     {
-        if (block.Kind is not ("text" or "value" or "image" or "files" or "ring" or "progress" or "clock" or "button" or "icon" or "history" or "weather") ||
+        if (block.Kind is not ("text" or "value" or "image" or "files" or "ring" or "progress" or "clock" or "button" or "icon" or "history" or "weather" or "timer") ||
             !ValidTemplate(block.Text, 260) || !ValidTemplate(block.Label, 100) || TooLong(block.Fallback, 80) ||
             TooLong(block.Icon, 30) || block.ValueType is not (null or "text" or "number" or "boolean" or "image" or "files") ||
             block.MaxLength is < 1 or > 2000 || block.Span is < 1 || block.Span > columns ||
@@ -169,7 +171,8 @@ static class WidgetProtocol
             (block.Source != null && !Known(block.Source)) ||
             (block.FileDisplay != null && (block.Kind != "files" || block.FileDisplay is not ("icon" or "preview"))) ||
             (block.Shape != null && (block.Kind != "weather" || block.Shape is not ("card" or "round" or "capsule" or "square"))) ||
-            (block.Transparency != null && (block.Kind != "weather" || block.Transparency is < 0 or > 100)))
+            (block.Transparency != null && (block.Kind != "weather" || block.Transparency is < 0 or > 100)) ||
+            (block.DurationSeconds != null && (block.Kind != "timer" || block.DurationSeconds is < 1 or > 86400)))
             return false;
         if (block.Action != null && (!ValidAction(block.Action) || !ValidBlockAction(block)))
             return false;
@@ -185,6 +188,7 @@ static class WidgetProtocol
             "image" or "files" or "ring" or "progress" or "value" => block.Source != null,
             "history" => block.Source == "clipboard.history",
             "weather" => block.Source == null,
+            "timer" => block.Source == null && block.Action == null,
             "button" => ValidAction(block.Action) && (!string.IsNullOrWhiteSpace(block.Text) || !string.IsNullOrWhiteSpace(block.Label)),
             _ => true
         };

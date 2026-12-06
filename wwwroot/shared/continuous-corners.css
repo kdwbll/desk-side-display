@@ -1,0 +1,42 @@
+.widget:not(.widget-weather-only), .widget-weather:not([data-shape="round"], [data-shape="capsule"]) {
+  --corner-extent: var(--card-radius);
+}
+.widget-v2-history-entry { --corner-extent: .75em; --continuous-stroke: #8885; }
+.widget-v2-button { --corner-extent: .7em; --continuous-stroke: var(--widget-line); }
+.console-header ~ section { --corner-extent: var(--panel-radius); }
+.widget-layout-preview { --corner-extent: 12px; }
+.page-widget-editor, .lyric-preview { --corner-extent: 8px; }
+
+.widget:not(.widget-weather-only), .widget-weather:not([data-shape="round"], [data-shape="capsule"]),
+.widget-v2-history-entry, .widget-v2-button, .console-header ~ section, .widget-layout-preview, .page-widget-editor,
+.lyric-preview, .console-rail a, .modes, .console-tools button {
+  corner-shape: squircle;
+}
+.widget::after, .widget-weather::after { corner-shape: inherit; }
+
+[data-continuous-corners] {
+  border-radius: 0 !important;
+  clip-path: var(--continuous-outline);
+}
+[data-continuous-corners].widget:not(.widget-weather-only, .high-contrast)::after,
+[data-continuous-corners].widget-weather::after {
+  inset: -1px;
+  clip-path: var(--continuous-rim);
+  mask: none;
+}
+
+[data-continuous-corners]:is(.widget-v2-button, .widget-v2-history-entry, .console-header ~ section,
+  .widget-layout-preview, .page-widget-editor) {
+  position: relative;
+  border-color: transparent;
+}
+[data-continuous-corners]:is(.widget-v2-button, .widget-v2-history-entry, .console-header ~ section,
+  .widget-layout-preview, .page-widget-editor)::before {
+  position: absolute;
+  inset: -1px;
+  background: var(--continuous-stroke, var(--line));
+  clip-path: var(--continuous-rim);
+  pointer-events: none;
+  content: '';
+}
+[data-continuous-corners]:is(.widget-v2-button, .widget-v2-history-entry):focus-visible { outline-offset: -3px; }

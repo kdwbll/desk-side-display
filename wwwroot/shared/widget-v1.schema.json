@@ -14,7 +14,7 @@
     "detail": { "type": ["string", "null"], "minLength": 1, "maxLength": 160, "pattern": "\\S" },
     "gauge": {
       "enum": [null, "cpu.usage", "cpu.temperature", "gpu.usage", "gpu.temperature", "gpu.power", "gpu.fan",
-        "gpu.clock", "ram.used", "ram.total", "ram.usage"]
+        "gpu.clock", "ram.used", "ram.total", "ram.usage", "disk.used", "disk.free", "disk.total", "disk.usage"]
     }
   }
 }

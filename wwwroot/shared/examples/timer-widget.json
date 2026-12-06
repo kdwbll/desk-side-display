@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "widget": "desk.timer",
+  "kind": "clock",
+  "name": "倒计时",
+  "size": "medium",
+  "color": "#cbb2ff",
+  "layout": { "columns": 1, "gap": 4 },
+  "blocks": [
+    { "kind": "timer", "durationSeconds": 300 }
+  ]
+}

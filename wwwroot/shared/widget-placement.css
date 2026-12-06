@@ -49,6 +49,10 @@
   scrollbar-width: thin;
 }
 .widget-placed > .widget .widget-label { padding-inline: .12em; }
+.widget-placed > .widget.widget-telemetry {
+  font-size: clamp(5px, min(9cqw, 15cqh), 28px);
+  padding: min(.75em, 7cqh) min(1em, 8cqw);
+}
 .widget-placed > .widget-image-card { padding: 0; overflow: hidden; }
 .widget-placed .widget-emoji-value { font-size: min(34cqw, 57cqh, 4.6em); }
 .widget-placed .widget-clock .widget-value { font-size: min(23cqw, 46cqh, 3.4em); }

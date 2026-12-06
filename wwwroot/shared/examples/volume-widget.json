@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "widget": "desk.volume",
+  "kind": "hardware",
+  "name": "系统音量",
+  "size": "small",
+  "color": "#8adfe9",
+  "refreshMs": 2000,
+  "layout": { "columns": 1, "gap": 4 },
+  "blocks": [
+    { "kind": "value", "source": "volume.percent" }
+  ]
+}

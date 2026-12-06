@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "widget": "desk.battery",
+  "kind": "hardware",
+  "name": "电脑电量",
+  "size": "small",
+  "color": "#a9dfa3",
+  "refreshMs": 10000,
+  "layout": { "columns": 1, "gap": 4 },
+  "blocks": [
+    { "kind": "value", "source": "power.percent", "fallback": "—" }
+  ]
+}

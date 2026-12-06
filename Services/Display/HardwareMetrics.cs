@@ -38,6 +38,7 @@ sealed class HardwareMetrics
                 reading["ram.used"] = used / 1073741824d;
                 reading["ram.usage"] = 100d * used / memory.TotalPhysical;
             }
+            ReadSystemDisk(reading);
             var vendorSensors = await sensorsTask;
             reading["cpu.temperature"] = vendorSensors
                 .Where(value => (value.Identifier ?? "").StartsWith("/cpu", StringComparison.OrdinalIgnoreCase) &&
@@ -61,6 +62,26 @@ sealed class HardwareMetrics
             return cached;
         }
         finally { gate.Release(); }
+    }
+
+    private static void ReadSystemDisk(Dictionary<string, double?> values)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(SystemDirectory);
+            if (string.IsNullOrEmpty(root)) return;
+            var disk = new DriveInfo(root);
+            if (!disk.IsReady || disk.DriveType != DriveType.Fixed) return;
+            var total = disk.TotalSize;
+            if (total <= 0) return;
+            var free = Math.Clamp(disk.TotalFreeSpace, 0, total);
+            const double bytesPerGiB = 1L << 30;
+            values["disk.total"] = total / bytesPerGiB;
+            values["disk.used"] = (total - free) / bytesPerGiB;
+            values["disk.free"] = free / bytesPerGiB;
+            values["disk.usage"] = (total - free) * (100d / total);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 
     private double? CpuUsage()
