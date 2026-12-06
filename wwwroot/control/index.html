@@ -28,10 +28,14 @@
   <main>
     <header class="console-header">
       <div class="console-brand">
-        <span class="screen-mark" aria-hidden="true"></span>
+        <img class="screen-mark" src="/control/icons/app.png" alt="" width="36" height="36">
         <h1>桌面副屏</h1>
       </div>
-      <p id="usb" aria-live="polite">正在检查 USB 连接</p>
+      <div class="console-tools">
+        <p id="usb" aria-live="polite">正在检查 USB 连接</p>
+        <button id="check-update" type="button">检查更新</button>
+        <p id="update-status" role="status" hidden></p>
+      </div>
     </header>
     <section id="release-update" class="release-update" aria-label="新版本" hidden>
       <p id="release-update-text" role="status"></p>
@@ -40,10 +44,10 @@
     </section>
     <aside class="console-rail">
       <nav aria-label="控制面板栏目">
-        <a href="#display">手机显示</a>
-        <a href="#pages">界面与小组件</a>
-        <a href="#appearance">歌词外观</a>
-        <a href="#music">音乐播放</a>
+        <a href="#display"><img src="/control/icons/display.png" alt="" width="20" height="20">手机显示</a>
+        <a href="#pages"><img src="/control/icons/widgets.png" alt="" width="20" height="20">界面与小组件</a>
+        <a href="#appearance"><img src="/control/icons/lyrics.png" alt="" width="20" height="20">歌词外观</a>
+        <a href="#music"><img src="/control/icons/music.png" alt="" width="20" height="20">音乐播放</a>
       </nav>
       <p class="connection-address" id="adb-phone-address">安卓手机浏览器地址 <code>http://127.0.0.1:8765/</code></p>
       <div class="usb-setup" id="usb-setup" hidden>
@@ -53,10 +57,14 @@
           <button id="install-adb" type="button">同意协议并下载</button>
         </div>
         <p id="usb-setup-message" role="status" hidden></p>
-        <a href="/licenses/DeskSideDisplay.txt" target="_blank" rel="noopener">项目许可</a>
-        <a href="/licenses/dotnet.txt" target="_blank" rel="noopener">运行时许可</a>
-        <a href="/licenses/YamlDotNet.txt" target="_blank" rel="noopener">YamlDotNet 许可</a>
-        <a href="/licenses/QRCoder.txt" target="_blank" rel="noopener">QRCoder 许可</a>
+        <details class="console-licenses">
+          <summary>许可与声明</summary>
+          <a href="/licenses/DeskSideDisplay.txt" download>桌面副屏</a>
+          <a href="/licenses/dotnet.txt" download>.NET 运行时</a>
+          <a href="/licenses/YamlDotNet.txt" download>YamlDotNet</a>
+          <a href="/licenses/QRCoder.txt" download>QRCoder</a>
+          <a href="/licenses/WebView2.txt" download>WebView2</a>
+        </details>
         <button id="exit-display" type="button">退出副屏</button>
       </div>
     </aside>

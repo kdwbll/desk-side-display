@@ -4,20 +4,29 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Desktop\DeskSideDisplay.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition="'$(DeskSideIPhoneEdition)' == 'true'">
     <DefineConstants>$(DefineConstants);DESKSIDE_IPHONE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26"
+                      GeneratePathProperty="true" ExcludeAssets="build;buildTransitive" />
+    <Reference Include="Microsoft.Web.WebView2.Core"
+               HintPath="$(PkgMicrosoft_Web_WebView2)\lib_manual\netcoreapp3.0\Microsoft.Web.WebView2.Core.dll" />
+    <Reference Include="Microsoft.Web.WebView2.WinForms"
+               HintPath="$(PkgMicrosoft_Web_WebView2)\lib_manual\netcoreapp3.0\Microsoft.Web.WebView2.WinForms.dll" />
     <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
     <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Desktop\DeskSideDisplay.ico" LogicalName="DeskSideDisplay.ico" />
   </ItemGroup>
   <PropertyGroup Condition="'$(DeskSideSingleFile)' == 'true'">
     <DefineConstants>$(DefineConstants);DESKSIDE_SINGLE_FILE</DefineConstants>
     <OutputType>WinExe</OutputType>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
@@ -29,6 +38,7 @@
     <EmbeddedResource Include="LICENSE" LogicalName="web/licenses/DeskSideDisplay.txt" />
     <EmbeddedResource Include="licenses\YamlDotNet.txt" LogicalName="web/licenses/YamlDotNet.txt" />
     <EmbeddedResource Include="licenses\QRCoder.txt" LogicalName="web/licenses/QRCoder.txt" />
+    <EmbeddedResource Include="licenses\WebView2.txt" LogicalName="web/licenses/WebView2.txt" />
     <EmbeddedResource Include="$(DeskSideRuntimeNotices)" LogicalName="web/licenses/dotnet.txt" />
   </ItemGroup>
 </Project>

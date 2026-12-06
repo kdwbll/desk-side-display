@@ -22,7 +22,15 @@ var iphoneEdition = true;
 var iphoneEdition = false;
 #endif
 var openControl = packaged || args.Contains("--open-control");
-if (packaged && await OpenExistingControlAsync()) return;
+var instanceName = $@"Local\DeskSideDisplay-{controlPort}-{(iphoneEdition ? "iPhone" : "desktop")}";
+using var showConsole = openControl ? new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + "-Show") : null;
+var firstInstance = true;
+using var consoleInstance = openControl ? new Mutex(false, instanceName, out firstInstance) : null;
+if (!firstInstance)
+{
+    showConsole!.Set();
+    return;
+}
 
 var project = packaged ? AppContext.BaseDirectory : Directory.GetCurrentDirectory();
 var installRoot = packaged ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DeskSideDisplay") : null;
@@ -64,7 +72,7 @@ builder.Services.AddSingleton(service => new UsbBridge(androidTools, displayPort
     service.GetRequiredService<IHostApplicationLifetime>(), data));
 if (!iphoneEdition) builder.Services.AddHostedService(service => service.GetRequiredService<UsbBridge>());
 
-var app = builder.Build();
+await using var app = builder.Build();
 var widgetSources = app.Services.GetRequiredService<WidgetSources>();
 var webFiles = packaged ? new EmbeddedWebFiles() : app.Environment.WebRootFileProvider;
 app.Use(async (context, next) =>
@@ -139,7 +147,9 @@ if (packaged)
 {
     var updates = new ReleaseUpdates();
     app.MapGet("/api/update", async (HttpContext context) => context.Connection.LocalPort == controlPort
-        ? Results.Ok(new { available = await updates.CheckAsync() }) : Results.NotFound());
+        ? Results.Ok(await updates.CheckAsync()) : Results.NotFound());
+    app.MapPost("/api/update", async (HttpContext context) => context.Connection.LocalPort == controlPort
+        ? Results.Ok(await updates.CheckAsync(refresh: true)) : Results.NotFound());
 
     app.MapPost("/api/usb/install", async (HttpContext context) =>
     {
@@ -497,19 +507,24 @@ try
 {
     await app.StartAsync();
 }
-catch (IOException) when (packaged)
+catch (IOException) when (openControl)
 {
-    if (!await OpenExistingControlAsync())
-        System.Windows.Forms.MessageBox.Show("无法启动。请检查本机端口 8765 和 8766 是否被其他程序占用。", "桌面副屏");
+    System.Windows.Forms.MessageBox.Show("控制台无法启动。请先退出旧版副屏或另一版本，再重新打开。若问题仍在，请检查端口 8765 和 8766。", "桌面副屏");
     return;
 }
 Console.WriteLine($"Windows 控制面板  {controlUrl}/");
 Console.WriteLine($"Android USB 页面  http://127.0.0.1:{displayPort}/");
 lanDisplay.StartSaved();
-if (openControl) OpenControl();
-await app.WaitForShutdownAsync();
-
-static void OpenControl() => Process.Start(new ProcessStartInfo(controlUrl + "/") { UseShellExecute = true });
+if (showConsole is null)
+{
+    await app.WaitForShutdownAsync();
+}
+else
+{
+    var profile = Path.Combine(installRoot ?? data, "webview2");
+    await DesktopConsole.RunAsync(new Uri(controlUrl + "/"), profile, showConsole, app.Lifetime.ApplicationStopping);
+    await app.StopAsync();
+}
 
 static IResult WebPage(IFileProvider files, string path)
 {
@@ -577,27 +592,6 @@ static async Task HandleLanRequest(HttpContext context, RequestDelegate next, La
         return;
     }
     await next(context);
-}
-
-static async Task<bool> OpenExistingControlAsync()
-{
-    using var probe = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
-    {
-        Timeout = TimeSpan.FromSeconds(1)
-    };
-    try
-    {
-        using var response = await probe.GetAsync(controlUrl + "/");
-        if (!response.IsSuccessStatusCode) return false;
-        var page = await response.Content.ReadAsStringAsync();
-        if (!page.Contains("/control/control.js", StringComparison.Ordinal)) return false;
-        OpenControl();
-        return true;
-    }
-    catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
-    {
-        return false;
-    }
 }
 
 static IResult ImageResult(ImageBytes? image, string? version) => image != null && version == image.Version

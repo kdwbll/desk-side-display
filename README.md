@@ -46,7 +46,7 @@
 
 ## 快速开始
 
-1. 从 [GitHub Releases](https://github.com/kdwbll/desk-side-display/releases/latest) 下载 `DeskSideDisplay-win-x64.exe`，双击打开控制面板。EXE 已内置运行时，无需解压或安装 .NET。
+1. 从 [GitHub Releases](https://github.com/kdwbll/desk-side-display/releases/latest) 下载 `DeskSideDisplay-win-x64.exe`，双击打开 Windows 控制台。EXE 已内置 .NET，无需解压。缺少 WebView2 时，控制台会提供 [微软官方下载入口](https://developer.microsoft.com/microsoft-edge/webview2/#download)。
 2. 首次使用时，若面板提示缺少 Android USB 工具，阅读协议后点击「同意协议并下载」。手机开启 USB 调试，用数据线连上电脑，并在手机弹窗点「允许」。
 3. USB 连接后副屏会尝试自动打开手机浏览器。把手机横放，轻点画面进入全屏。若浏览器没有自动打开，在手机访问 `http://127.0.0.1:8765/`。
 4. 日常使用双击 EXE，再插上已授权的手机即可。电脑播放 Apple Music 或网易云音乐时可显示同步歌词，平时可切换时钟、相框或小组件页面。
@@ -54,6 +54,8 @@
 首次配置、歌词匹配和排查步骤见[详细使用说明](使用说明.md)。
 
 手机支持 Android 无线调试时，可在 Windows 控制面板的「手机显示 → 通过 Wi-Fi 连接」配对，之后通过同一局域网使用副屏。 [无线连接步骤](使用说明.md#通过-wi-fi-连接)
+
+关闭控制台窗口后，副屏在系统托盘继续运行。双击托盘图标可恢复窗口，右键可检查更新或退出。控制台右上角也可手动检查更新。
 
 iPhone 可使用独立的 Windows 发布包，在同一局域网扫码后用 Safari 显示副屏。 [iPhone 配对步骤](使用说明.md#iphone-扫码连接)
 
