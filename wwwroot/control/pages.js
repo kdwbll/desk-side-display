@@ -24,6 +24,11 @@
       name: '专注桌面',
       tiles: [['desk.calendar', 32, 54, 458, 574], ['desk.time-progress', 508, 54, 460, 574],
         ['desk.pomodoro', 32, 657, 458, 289], ['desk.stopwatch', 508, 657, 460, 289]]
+    },
+    controls: {
+      name: '常用控制',
+      tiles: [['desk.volume-control', 32, 60, 457, 410], ['desk.media-seek', 511, 60, 457, 410],
+        ['desk.app-launcher', 32, 510, 457, 430], ['desk.hardware-trend', 511, 510, 457, 430]]
     }
   };
   const presetSelect = $('page-preset');
@@ -40,10 +45,12 @@
       values: { 'cpu.usage': 33, 'cpu.temperature': 65, 'gpu.usage': 6, 'gpu.temperature': 52,
         'gpu.power': 41, 'gpu.clock': 2520, 'gpu.fan': 34, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36,
         'disk.used': 240, 'disk.free': 236, 'disk.total': 476, 'disk.usage': 50.4 },
-      gpuName: 'GPU 演示'
+      gpuName: 'GPU 演示',
+      history: Array.from({ length: 60 }, (_, i) => ({ at: 2000 * i,
+        values: { 'cpu.usage': 33 + 12 * Math.sin(i / 4) * Math.cos(i / 9) } }))
     },
     data: { 'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
-      'volume.percent': 62, 'power.percent': 81, 'network.down': 2411724, 'network.up': 39321,
+      'volume.percent': 62, 'volume.muted': false, 'power.percent': 81, 'network.down': 2411724, 'network.up': 39321,
       'weather.humidity': 54, 'weather.day': true, 'weather.place': '示例地点', 'weather.configured': true,
       'clipboard.history': [{ id: 'preview', kind: 'text', text: '剪贴板示例', copiedAt: '2026-01-01T10:00:00Z' }] }
   };
@@ -53,7 +60,13 @@
     'America/Los_Angeles', 'Australia/Sydney', 'UTC'];
   const componentFiles = ['clipboard-widget', 'weather-widget', 'disk-widget', 'network-widget', 'volume-widget',
     'battery-widget', 'timer-widget', 'quick-timer-widget', 'stopwatch-widget', 'pomodoro-widget', 'calendar-widget',
-    'time-progress-widget', 'world-clock-widget'];
+    'time-progress-widget', 'world-clock-widget', 'volume-control-widget', 'media-seek-widget',
+    'app-launcher-widget', 'hardware-trend-widget'];
+  const trendSources = ['cpu.usage', 'gpu.usage', 'ram.usage', 'disk.usage', 'cpu.temperature', 'gpu.temperature'];
+  for (const sample of previewData.hardware.history) {
+    for (const source of trendSources.slice(1))
+      sample.values[source] = previewData.hardware.values[source] + (sample.values['cpu.usage'] - 33) * .3;
+  }
   const screenshotKeys = [
     ['Win+Shift+S', '区域截图 · Win+Shift+S'],
     ['PrintScreen', '截屏键 · PrintScreen'],
@@ -441,6 +454,11 @@
           value => { (block.focus ??= {})[key] = value; });
       }
     });
+    const trends = widget.manifest?.blocks?.filter(block => block.kind === 'trend') ?? [];
+    trends.forEach((trend, i) => field(fields, '趋势指标' + (trends.length > 1 ? ' ' + (i + 1) : ''),
+      trend.source, value => { trend.source = value; }, {
+        entries: trendSources.map(source => [source, metrics[source][0]])
+      }));
     if (widget.manifest?.widget === 'desk.world-clock') {
       const clocks = widget.manifest.blocks?.filter(block => block.kind === 'value' && block.source === 'time') ?? [];
       clocks.forEach((clock, index) => {

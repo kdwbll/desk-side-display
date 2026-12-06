@@ -22,6 +22,14 @@
       ]
     }
   ],
+  "if": {
+    "required": ["blocks"],
+    "properties": { "blocks": { "contains": { "properties": { "kind": { "enum": ["volume", "seek"] } } } } }
+  },
+  "then": {
+    "required": ["permissions"],
+    "properties": { "permissions": { "contains": { "const": "actions" } } }
+  },
   "properties": {
     "version": {
       "const": 2
@@ -413,8 +421,18 @@
           "else": { "not": { "required": ["focus"] } }
         },
         {
-          "if": { "properties": { "kind": { "enum": ["timer", "stopwatch", "pomodoro", "calendar"] } }, "required": ["kind"] },
+          "if": { "properties": { "kind": { "enum": ["timer", "stopwatch", "pomodoro", "calendar", "volume", "seek"] } }, "required": ["kind"] },
           "then": { "not": { "anyOf": [{ "required": ["source"] }, { "required": ["action"] }] } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "trend" } }, "required": ["kind"] },
+          "then": {
+            "required": ["source"],
+            "properties": {
+              "source": { "enum": ["cpu.usage", "gpu.usage", "ram.usage", "disk.usage", "cpu.temperature", "gpu.temperature"] }
+            },
+            "not": { "required": ["action"] }
+          }
         }
       ],
       "properties": {
@@ -433,6 +451,9 @@
             "stopwatch",
             "pomodoro",
             "calendar",
+            "volume",
+            "seek",
+            "trend",
             "button",
             "icon"
           ]

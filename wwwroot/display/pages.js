@@ -143,6 +143,7 @@ const phonePages = (() => {
   main.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick = false;
+    if (event.target.closest('input[type="range"]')) return;
     const button = event.pointerType === 'touch' ? event.target.closest('button') : null;
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY, button, origin: event.target,
       time: performance.now(), moved: false };
@@ -189,7 +190,8 @@ const phonePages = (() => {
     event.stopImmediatePropagation();
   }, true);
   document.addEventListener('keydown', event => {
-    if (!event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    if (!event.target.closest?.('input, select, textarea') &&
+        !event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault();
       navigate(event.key === 'ArrowLeft' ? -1 : 1);
     }
@@ -217,7 +219,7 @@ const phonePages = (() => {
     if (!capability || !actionsEnabled) return;
     try {
       const search = new URLSearchParams(parameters);
-      if (state?.musicSource) search.set('source', state.musicSource);
+      if (state?.musicSource && !search.has('source')) search.set('source', state.musicSource);
       const query = search.size ? '?' + search : '';
       const response = await fetch('/api/widgets/' + widget.id + '/action/' + trigger + query, {
         method: 'POST', headers: { 'X-DeskSide-Shortcut': capability },
@@ -228,8 +230,13 @@ const phonePages = (() => {
         throw Error(type.startsWith('text/plain') ? await response.text() : '组件动作暂不可用。');
       }
       if (mounted) mounted.dataDue = 0;
-      announce(['已执行', widget.name.trim()].filter(Boolean).join(' · '));
-    } catch (error) { announce(error.message || '操作失败'); }
+      if (!parameters || (!Object.hasOwn(parameters, 'percent') && !Object.hasOwn(parameters, 'positionMs')))
+        announce(['已执行', widget.name.trim()].filter(Boolean).join(' · '));
+      return true;
+    } catch (error) {
+      announce(error.message || '操作失败');
+      return false;
+    }
   }
 
   async function controlMusic(widget, action) {

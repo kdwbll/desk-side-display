@@ -185,8 +185,16 @@ sealed class WidgetSources : IDisposable
             return await WidgetWindows.Copy(action.Value!) ? null : "Windows 剪贴板暂不可用。";
         if (action.Type.StartsWith("music.", StringComparison.Ordinal))
             return await music.ControlAsync(action.Type[6..], musicSource, token);
-        if (action.Type == "open-app" && options.Apps?.TryGetValue(action.Value!, out var executable) == true)
+        if (action.Type == "open-app")
         {
+            var executable = options.Apps?.GetValueOrDefault(action.Value!) ?? (action.Value switch
+            {
+                "notepad" => Path.Combine(Environment.SystemDirectory, "notepad.exe"),
+                "calculator" => Path.Combine(Environment.SystemDirectory, "calc.exe"),
+                "explorer" => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                _ => null
+            });
+            if (executable == null) return "请先在 Windows 注册这个应用别名。";
             try
             {
                 using var launched = Process.Start(new ProcessStartInfo(executable) { UseShellExecute = false });

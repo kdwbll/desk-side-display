@@ -39,7 +39,8 @@ sealed record MusicState(
     bool CanNext = false,
     ImageBytes? Artwork = null,
     MediaSession? Session = null,
-    double? EstimatedPositionMs = null);
+    double? EstimatedPositionMs = null,
+    bool CanSeek = false);
 
 sealed class MusicSession(string source, ILogger<MusicPlayers> logger)
 {
@@ -122,7 +123,8 @@ sealed class MusicSession(string source, ILogger<MusicPlayers> logger)
             CanNext: controls.IsNextEnabled,
             Artwork: artwork,
             Session: session,
-            EstimatedPositionMs: source == MusicPlayers.Netease && song != null ? estimated : null);
+            EstimatedPositionMs: source == MusicPlayers.Netease && song != null ? estimated : null,
+            CanSeek: controls.IsPlaybackPositionEnabled && validTimeline && duration > 0);
     }
 
     private ImageBytes? PollArtwork(Song? song, ImageBytes? artwork, IRandomAccessStreamReference? thumbnail,

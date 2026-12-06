@@ -70,7 +70,11 @@
 }
 ```
 
-`button` 布局块也可加 `action`。动作包括上一首/暂停切换/下一首、刷新、复制文字，以及 `{"type":"open-app","value":"notepad"}`。打开应用使用控制面板注册的本机 EXE 别名。组件声明的滑动动作只在从该卡片开始时生效，其他区域沿用左右滑切页。长按约 650 毫秒后松开触发。
+`button` 布局块也可加 `action`。动作包括上一首/暂停切换/下一首、刷新、复制文字，以及 `{"type":"open-app","value":"notepad"}`。应用动作内置 `notepad`、`calculator` 和 `explorer`，其他别名在 Windows 控制面板登记本机 EXE。组件声明的滑动动作只在从该卡片开始时生效，其他区域沿用左右滑切页。长按约 650 毫秒后松开触发。
+
+`volume` 块显示 Windows 默认输出音量和静音状态，`seek` 块显示当前所选播放器的时间轴。两种块都需要声明 `actions`，无需额外设置 `source` 或 `action`。安卓副屏在 Windows 允许组件动作后可以操作，iPhone 网页显示读数。播放进度滑块需要播放器开放时间轴与跳转能力。
+
+`trend` 块可用 `source` 绑定 `cpu.usage`、`gpu.usage`、`ram.usage`、`disk.usage`、`cpu.temperature` 或 `gpu.temperature`。显示最近两分钟内已有的采样，缺测时曲线留空。
 
 ## 剪贴板示例
 

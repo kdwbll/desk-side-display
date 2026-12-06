@@ -112,6 +112,8 @@ static class WidgetProtocol
         {
             if (block == null || !ValidBlock(block, manifest.Layout?.Columns ?? 2))
                 return "布局块无效。请检查块类型、数据类型、尺寸和绑定。";
+            if (block.Kind is "volume" or "seek" && manifest.Permissions?.Contains("actions") != true)
+                return "音量与播放进度控件需要声明 actions 权限。";
         }
         foreach (var source in References(manifest))
         {
@@ -132,6 +134,11 @@ static class WidgetProtocol
         if (manifest.Gauge != null) yield return manifest.Gauge;
         foreach (var block in manifest.Blocks ?? [])
         {
+            if (block.Kind == "volume")
+            {
+                yield return "volume.percent";
+                yield return "volume.muted";
+            }
             if (block.Kind == "weather")
                 foreach (var weather in BuiltInTypes.Keys.Where(key => key.StartsWith("weather.", StringComparison.Ordinal)))
                     yield return weather;
@@ -156,7 +163,12 @@ static class WidgetProtocol
     {
         if (trigger.StartsWith("button-", StringComparison.Ordinal) &&
             int.TryParse(trigger.AsSpan(7), out var index) && index >= 0 && index < (manifest.Blocks?.Length ?? 0))
-            return manifest.Blocks![index].Action;
+            return manifest.Blocks![index] switch
+            {
+                { Kind: "volume" } when manifest.Permissions?.Contains("actions") == true => new("volume.control"),
+                { Kind: "seek" } when manifest.Permissions?.Contains("actions") == true => new("music.seek"),
+                var block => block.Action
+            };
         return manifest.Actions?.GetValueOrDefault(trigger);
     }
 
@@ -167,7 +179,7 @@ static class WidgetProtocol
     private static bool ValidBlock(WidgetBlock block, int columns)
     {
         if (block.Kind is not ("text" or "value" or "image" or "files" or "ring" or "progress" or "clock" or "button" or "icon" or
-            "history" or "weather" or "timer" or "stopwatch" or "pomodoro" or "calendar") ||
+            "history" or "weather" or "timer" or "stopwatch" or "pomodoro" or "calendar" or "volume" or "seek" or "trend") ||
             !ValidTemplate(block.Text, 260) || !ValidTemplate(block.Label, 100) || TooLong(block.Fallback, 80) ||
             TooLong(block.Icon, 30) || block.ValueType is not (null or "text" or "number" or "boolean" or "image" or "files") ||
             block.MaxLength is < 1 or > 2000 || block.Span is < 1 || block.Span > columns ||
@@ -200,7 +212,8 @@ static class WidgetProtocol
             "image" or "files" or "ring" or "progress" or "value" => block.Source != null,
             "history" => block.Source == "clipboard.history",
             "weather" => block.Source == null,
-            "timer" or "stopwatch" or "pomodoro" or "calendar" => block.Source == null && block.Action == null,
+            "timer" or "stopwatch" or "pomodoro" or "calendar" or "volume" or "seek" => block.Source == null && block.Action == null,
+            "trend" => block.Source is "cpu.usage" or "gpu.usage" or "ram.usage" or "disk.usage" or "cpu.temperature" or "gpu.temperature",
             "button" => ValidAction(block.Action) && (!string.IsNullOrWhiteSpace(block.Text) || !string.IsNullOrWhiteSpace(block.Label)),
             _ => true
         };

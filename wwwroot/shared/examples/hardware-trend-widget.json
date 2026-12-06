@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "widget": "desk.hardware-trend",
+  "name": "硬件趋势",
+  "size": "medium",
+  "color": "#c1b7fa",
+  "layout": { "columns": 1 },
+  "blocks": [{ "kind": "trend", "source": "cpu.usage" }]
+}

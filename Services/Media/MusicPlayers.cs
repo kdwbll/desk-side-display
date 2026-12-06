@@ -119,4 +119,41 @@ sealed class MusicPlayers(PanelSettings settings, ILogger<MusicPlayers> logger) 
         }
         return "当前播放源无法执行这个操作。";
     }
+
+    public async Task<string?> SeekAsync(string? expectedSource, string? songId, long positionMs, CancellationToken token)
+    {
+        var (source, state) = Selected();
+        if (source == null || source != expectedSource || state.Song?.Id != songId)
+            return "歌曲或播放源已切换，请重试。";
+        if (!state.CanSeek || state.Session is not { } session || positionMs < 0)
+            return "当前播放源未开放进度调整。";
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(2));
+        try
+        {
+            var media = await session.TryGetMediaPropertiesAsync().AsTask(timeout.Token);
+            var current = Selected();
+            if (media == null || Song.Create(media.Title, media.Artist ?? "", media.AlbumTitle ?? "").Id != songId ||
+                current.Source != source || current.State.Session != session || current.State.Song?.Id != songId)
+                return "歌曲或播放源已切换，请重试。";
+
+            var timeline = session.GetTimelineProperties();
+            if (timeline.EndTime <= timeline.StartTime ||
+                !session.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled)
+                return "当前播放源未开放进度调整。";
+            var min = Math.Max(timeline.StartTime.Ticks, timeline.MinSeekTime.Ticks);
+            var max = timeline.MaxSeekTime > timeline.MinSeekTime
+                ? Math.Min(timeline.EndTime.Ticks, timeline.MaxSeekTime.Ticks) : timeline.EndTime.Ticks;
+            var durationMs = (timeline.EndTime - timeline.StartTime).Ticks / TimeSpan.TicksPerMillisecond;
+            var requested = timeline.StartTime.Ticks + Math.Min(positionMs, durationMs) * TimeSpan.TicksPerMillisecond;
+            if (min <= max && await session.TryChangePlaybackPositionAsync(Math.Clamp(requested, min, max)).AsTask(timeout.Token))
+                return null;
+        }
+        catch (Exception error) when (!token.IsCancellationRequested)
+        {
+            logger.LogDebug(error, "Could not seek the {Source} session", source);
+        }
+        return "当前播放源无法调整播放进度。";
+    }
 }

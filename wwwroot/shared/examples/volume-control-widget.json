@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "widget": "desk.volume-control",
+  "name": "音量控制",
+  "size": "medium",
+  "color": "#8adfe9",
+  "permissions": ["actions"],
+  "refreshMs": 1000,
+  "layout": { "columns": 1 },
+  "blocks": [{ "kind": "volume" }]
+}

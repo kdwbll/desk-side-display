@@ -3,7 +3,8 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
-sealed record HardwareReading(Dictionary<string, double?> Values, string? GpuName);
+sealed record HardwareSample(long At, Dictionary<string, double?> Values);
+sealed record HardwareReading(Dictionary<string, double?> Values, string? GpuName, HardwareSample[] History);
 
 sealed class HardwareMetrics
 {
@@ -20,6 +21,9 @@ sealed class HardwareMetrics
     private long sensorsSampledAt;
     private Sensor[] sensors = [];
     private HardwareReading? cached;
+    private readonly Queue<HardwareSample> history = new();
+    private static readonly string[] TrendMetrics =
+        ["cpu.usage", "gpu.usage", "ram.usage", "disk.usage", "cpu.temperature", "gpu.temperature"];
 
     public async Task<HardwareReading> ReadAsync(CancellationToken token)
     {
@@ -57,7 +61,11 @@ sealed class HardwareMetrics
             reading["gpu.power"] = nv.ElementAtOrDefault(2) ?? Find(fallback, "power", "GPU Package", "GPU Power");
             reading["gpu.fan"] = nv.ElementAtOrDefault(3);
             reading["gpu.clock"] = nv.ElementAtOrDefault(4) ?? Find(fallback, "clock", "GPU Core");
-            cached = new HardwareReading(reading, name);
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            while (history.TryPeek(out var first) && (history.Count >= 60 || now - first.At > 120_000))
+                history.Dequeue();
+            history.Enqueue(new HardwareSample(now, TrendMetrics.ToDictionary(key => key, key => reading.GetValueOrDefault(key))));
+            cached = new HardwareReading(reading, name, history.ToArray());
             sampledAt = Stopwatch.GetTimestamp();
             return cached;
         }

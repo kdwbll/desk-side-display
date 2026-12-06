@@ -182,7 +182,22 @@ static class WidgetWindows
         }
     }
 
-    public static Dictionary<string, object?> Volume()
+    public static Dictionary<string, object?> Volume() => WithAudioEndpoint(volume => new Dictionary<string, object?>
+    {
+        ["volume.percent"] = volume.GetMasterVolumeLevelScalar(out var scalar) >= 0 ? 100d * scalar : null,
+        ["volume.muted"] = volume.GetMute(out var muted) >= 0 ? muted : null
+    }, new());
+
+    public static string? SetVolume(int? percent, bool? muted)
+    {
+        if (percent is < 0 or > 100 || percent.HasValue == muted.HasValue) return "音量参数无效。";
+        var changed = WithAudioEndpoint(volume => percent is int level
+            ? volume.SetMasterVolumeLevelScalar(level / 100f, IntPtr.Zero) >= 0
+            : volume.SetMute(muted!.Value, IntPtr.Zero) >= 0, false);
+        return changed ? null : "Windows 默认音频输出设备暂不可用。";
+    }
+
+    private static T WithAudioEndpoint<T>(Func<AudioVolume, T> operation, T unavailable)
     {
         AudioEnumerator? enumerator = null;
         AudioDevice? device = null;
@@ -191,15 +206,12 @@ static class WidgetWindows
         {
             var type = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"), true)!;
             enumerator = (AudioEnumerator)Activator.CreateInstance(type)!;
-            if (enumerator.GetDefaultAudioEndpoint(0, 1, out device) < 0) return new();
+            if (enumerator.GetDefaultAudioEndpoint(0, 1, out device) < 0) return unavailable;
             var id = typeof(AudioVolume).GUID;
-            if (device.Activate(ref id, 23, IntPtr.Zero, out endpoint) < 0 || endpoint is not AudioVolume volume) return new();
-            return new() {
-                ["volume.percent"] = volume.GetMasterVolumeLevelScalar(out var scalar) >= 0 ? 100d * scalar : null,
-                ["volume.muted"] = volume.GetMute(out var muted) >= 0 ? muted : null
-            };
+            if (device.Activate(ref id, 23, IntPtr.Zero, out endpoint) < 0 || endpoint is not AudioVolume volume) return unavailable;
+            return operation(volume);
         }
-        catch (Exception error) when (error is COMException or InvalidCastException) { return new(); }
+        catch (Exception error) when (error is COMException or InvalidCastException) { return unavailable; }
         finally
         {
             if (endpoint != null) Marshal.ReleaseComObject(endpoint);

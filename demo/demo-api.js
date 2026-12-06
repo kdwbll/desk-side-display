@@ -66,6 +66,8 @@ export async function createDemo(notify) {
   let sourcesRevision = 0;
   let displayRevision = 0;
   let wallpaper = samples.mountain;
+  let volumePercent = 62;
+  let volumeMuted = false;
   const now = performance.now();
   const players = {
     apple: { trackIndex: 0, playing: true, anchor: now, lastPlaying: now, position: 6790 },
@@ -130,7 +132,8 @@ export async function createDemo(notify) {
       ? preferences.idle : availablePresets[0] ?? 'hardware';
     const selected = ['auto', 'lyrics', ...availablePresets].includes(preferences.mode) ? preferences.mode : 'auto';
     const mode = selected === 'auto' ? (player && (player.playing || now - player.lastPlaying < 15000) ? 'lyrics' : idle) : selected;
-    const capabilities = { canPrevious: Boolean(player), canToggle: Boolean(player), canNext: Boolean(player) };
+    const capabilities = { canPrevious: Boolean(player), canToggle: Boolean(player), canNext: Boolean(player),
+      canSeek: Boolean(player) };
     return {
       mode, displayRevision, musicSource: source,
       song: track ? { id: track.id, title: track.title, artist: '桌面副屏演示' } : null,
@@ -155,7 +158,7 @@ export async function createDemo(notify) {
       'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
       'weather.humidity': 54, 'weather.day': true, 'weather.place': sources.weatherPlace || '示例地点',
       'weather.configured': true, 'network.online': true, 'network.down': 2411724, 'network.up': 39321,
-      'volume.percent': 62, 'volume.muted': false, 'power.percent': 81, 'power.plugged': true,
+      'volume.percent': volumePercent, 'volume.muted': volumeMuted, 'power.percent': 81, 'power.plugged': true,
       'clipboard.sequence': sources.clipboard ? 1 : null,
       'clipboard.text': sources.clipboard ? '欢迎体验桌面副屏' : null,
       'clipboard.history': sources.clipboard ? [
@@ -164,9 +167,10 @@ export async function createDemo(notify) {
     };
   }
 
-  function widgetAction(path, expected) {
+  function widgetAction(path, params) {
     const [, id, operation, action] = path.split('/').slice(2);
     const widget = widgetFor(id);
+    const expected = params.get('source');
     if (operation === 'press' && widget?.type === 'shortcut' && layout.shortcutsEnabled) {
       notify('模拟发送快捷键 · ' + widget.keys);
     } else if (operation === 'open-note' && widget?.type === 'text' && sources.actions) {
@@ -175,6 +179,25 @@ export async function createDemo(notify) {
       ['previous', 'next', 'toggle'].includes(action)) {
       return controlPlayback(action, expected);
     } else if (operation === 'action' && widget?.type === 'custom' && sources.actions) {
+      const match = /^button-(\d+)$/.exec(action);
+      const block = match && widget.manifest?.blocks?.[Number(match[1])];
+      if (block?.kind === 'volume' && widget.manifest.permissions?.includes('actions')) {
+        const percent = params.get('percent'), muted = params.get('muted');
+        if (percent !== null && muted === null && /^\d{1,3}$/.test(percent) && Number(percent) <= 100)
+          volumePercent = Number(percent);
+        else if (percent === null && (muted === 'true' || muted === 'false')) volumeMuted = muted === 'true';
+        else return error('音量参数无效。');
+        return ok();
+      }
+      if (block?.kind === 'seek' && widget.manifest.permissions?.includes('actions')) {
+        const source = selectedSource();
+        const position = params.get('positionMs');
+        if (!source || source !== expected || currentTrack()?.id !== params.get('songId') ||
+            !position || !/^\d+$/.test(position)) return error('歌曲或播放源已切换，请重试。', 409);
+        players[source].position = Math.min(durationMs, Number(position));
+        players[source].anchor = performance.now();
+        return ok();
+      }
       notify('模拟执行 · ' + (widget.name || '自定义组件'));
     } else {
       return error('请在控制面板启用相应的组件动作。', 403);
@@ -236,7 +259,7 @@ export async function createDemo(notify) {
       }
     }
     const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
-    if (path.startsWith('/api/widgets/')) return widgetAction(path, expected);
+    if (path.startsWith('/api/widgets/')) return widgetAction(path, url.searchParams);
     if (path.startsWith('/api/appearance/presets')) return changePreset(path, body);
     if (path.startsWith('/api/playback/')) {
       const action = path.split('/').at(-1);

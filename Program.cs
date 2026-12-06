@@ -269,7 +269,7 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
         song = state.Song,
         state.Playing,
         rate,
-        playback = new { state.CanToggle, state.CanPrevious, state.CanNext },
+        playback = new { state.CanToggle, state.CanPrevious, state.CanNext, state.CanSeek },
         positionMs = position,
         positionEstimated,
         lyricsStatus,
@@ -345,7 +345,8 @@ app.MapGet("/api/widget-data", async (string page, HttpContext context, DisplayP
 });
 
 app.MapPost("/api/widgets/{id:guid}/action/{trigger}", async (Guid id, string trigger, uint? clipboardVersion, string? historyItem,
-    string? source, HttpContext context, DisplayPages pages, WidgetSources sources, UsbBridge usb, MusicPlayers music,
+    string? source, int? percent, bool? muted, long? positionMs, string? songId,
+    HttpContext context, DisplayPages pages, WidgetSources sources, UsbBridge usb, MusicPlayers music,
     KeyboardShortcut keyboard, CancellationToken token) =>
 {
     if (context.Connection.LocalPort != displayPort || usb.Status != "ready" || !sources.Read().Actions)
@@ -354,7 +355,12 @@ app.MapPost("/api/widgets/{id:guid}/action/{trigger}", async (Guid id, string tr
         .FirstOrDefault(item => item.Id == id && item.Type == "custom" && item.Manifest?.Version == 2);
     var action = widget == null ? null : WidgetProtocol.Action(widget.Manifest!, trigger);
     if (action == null) return Results.NotFound();
-    var error = await sources.Act(action, music, keyboard, clipboardVersion, historyItem, source, token);
+    var error = action.Type switch
+    {
+        "volume.control" => WidgetWindows.SetVolume(percent, muted),
+        "music.seek" => await music.SeekAsync(source, songId, positionMs ?? -1, token),
+        _ => await sources.Act(action, music, keyboard, clipboardVersion, historyItem, source, token)
+    };
     return error == null ? Results.NoContent() : Error(error, 409);
 });
 

@@ -37,7 +37,12 @@ export const metrics = {
   values: { 'cpu.usage': 33, 'cpu.temperature': 65, 'gpu.usage': 6, 'gpu.temperature': 52, 'gpu.power': 41,
     'gpu.fan': 34, 'gpu.clock': 2520, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36,
     'disk.used': 240, 'disk.free': 236, 'disk.total': 476, 'disk.usage': 50.4 },
-  gpuName: '示例 GPU'
+  gpuName: '示例 GPU',
+  history: Array.from({ length: 60 }, (_, i) => ({ at: 2000 * i, values: {
+    'cpu.usage': 33 + 12 * Math.sin(i / 4) * Math.cos(i / 9),
+    'gpu.usage': 6 + 4 * Math.sin(i / 6), 'ram.usage': 36 + 2 * Math.sin(i / 8),
+    'disk.usage': 50.4, 'cpu.temperature': 65 + 4 * Math.sin(i / 10), 'gpu.temperature': 52
+  } }))
 };
 
 export const defaultAppearance = {

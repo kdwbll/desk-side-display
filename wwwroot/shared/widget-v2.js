@@ -9,7 +9,8 @@ window.widgetV2 = (() => {
     ['desk.disk', 'disk'], ['desk.network', 'network'], ['desk.volume', 'volume'],
     ['desk.battery', 'battery'], ['desk.timer', 'clock'], ['desk.stopwatch', 'stopwatch-time'],
     ['desk.pomodoro', 'focus-time'], ['desk.calendar', 'calendar-time'], ['desk.time-progress', 'progress-time'],
-    ['desk.world-clock', 'world-time'], ['desk.quick-timer', 'quick-time']
+    ['desk.world-clock', 'world-time'], ['desk.quick-timer', 'quick-time'],
+    ['desk.volume-control', 'volume'], ['desk.hardware-trend', 'progress-time']
   ]);
   const token = /\{\{([a-z0-9][a-z0-9_-]*(?:\.[a-z0-9_-]+)*)\}\}/g;
   const actionsByTile = new WeakMap();
@@ -173,7 +174,7 @@ window.widgetV2 = (() => {
     if (block.align) box.style.textAlign = block.align;
     if (block.fontScale) box.style.setProperty('--widget-scale', block.fontScale);
     const label = node('span', 'widget-v2-label');
-    if (block.label && block.kind !== 'button') box.append(label);
+    if ((block.label || block.kind === 'trend') && block.kind !== 'button') box.append(label);
     const line = node('span', 'widget-v2-value');
     const expected = { image: 'image', files: 'files', ring: 'number', progress: 'number' }[block.kind] ?? block.valueType;
     const paste = execute && block.action?.type === 'clipboard.paste';
@@ -193,6 +194,21 @@ window.widgetV2 = (() => {
       clipboardVersion = context.data?.['clipboard.sequence'];
     }
 
+    if (block.kind === 'volume' || block.kind === 'seek') {
+      const control = deskWidgetControls.slider(block.kind, execute && (parameters => execute('button-' + index, parameters)));
+      box.append(control.element);
+      return { box, update(context) { updateLabel(context); control.update(context); } };
+    }
+    if (block.kind === 'trend') {
+      const chart = deskWidgetControls.trend();
+      box.append(line, chart.element);
+      return { box, update(context) {
+        updateLabel(context);
+        if (!block.label) setText(label, metrics[block.source]?.[0] ?? '');
+        setReading(line, display(raw(block.source, context, format), block.source, format, fallback));
+        chart.update(context.hardware?.history, block.source, value => range(block, value, context));
+      } };
+    }
     if (block.kind === 'button') {
       const control = node('button', 'widget-v2-button');
       control.type = 'button';
@@ -471,6 +487,7 @@ window.widgetV2 = (() => {
     const execute = run ? (trigger, parameters) => run(widget, trigger, parameters) : null;
     if (execute && manifest.actions) actionsByTile.set(tile, { actions: manifest.actions, execute });
     const title = node('span', 'widget-label', widget.name);
+    if (manifest.widget === 'desk.app-launcher') tile.classList.add('widget-app-launcher');
     const iconName = telemetryIcons.get(manifest.widget);
     if (iconName) {
       tile.classList.add('widget-telemetry', 'widget-telemetry-' + iconName);
@@ -577,6 +594,7 @@ window.widgetV2 = (() => {
     const texts = [manifest.template, manifest.detail];
     for (const block of manifest.blocks ?? []) {
       if (block.kind === 'weather') keys.add('weather.configured');
+      if (block.kind === 'volume') keys.add('volume.percent');
       if (block.source) keys.add(block.source);
       texts.push(block.text, block.label);
     }

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "widget": "desk.media-seek",
+  "name": "播放进度",
+  "size": "medium",
+  "color": "#c1b7fa",
+  "permissions": ["actions"],
+  "layout": { "columns": 1 },
+  "blocks": [{ "kind": "seek" }]
+}

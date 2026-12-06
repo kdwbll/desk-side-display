@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "widget": "desk.app-launcher",
+  "name": "常用应用",
+  "size": "medium",
+  "color": "#a8ccfa",
+  "permissions": ["actions"],
+  "layout": { "columns": 2, "gap": 6 },
+  "blocks": [
+    { "kind": "button", "text": "记事本", "action": { "type": "open-app", "value": "notepad" } },
+    { "kind": "button", "text": "计算器", "action": { "type": "open-app", "value": "calculator" } },
+    { "kind": "button", "text": "文件资源管理器", "span": 2, "action": { "type": "open-app", "value": "explorer" } }
+  ]
+}
