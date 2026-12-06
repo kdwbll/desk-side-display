@@ -17,6 +17,7 @@ const phonePages = (() => {
   let actionsEnabled = false;
   let sourcesRevision;
   let revision;
+  let glassStyle;
   let pcRevision;
   let manual;
   let visible;
@@ -87,6 +88,7 @@ const phonePages = (() => {
     stage.replaceChildren(...(free ? roots : []));
     grid.replaceChildren(...(!free && expanded ? roots : []));
     strip.replaceChildren(...(!free && !expanded ? roots : []));
+    setWidgetGlass(main, glassStyle);
     stage.hidden = !free;
     grid.hidden = free;
     grid.scrollTop = strip.scrollTop = 0;
@@ -280,12 +282,22 @@ const phonePages = (() => {
       const response = await fetch('/api/pages', { signal: AbortSignal.timeout(3000) });
       if (!response.ok) throw Error();
       const next = await response.json();
-      if (next.layout.revision !== revision || registration(next.shortcutCapability) ||
+      const layoutChanged = next.layout.revision !== revision;
+      const permissionsChanged = registration(next.shortcutCapability) ||
         Boolean(next.actionsEnabled) !== actionsEnabled || Boolean(next.layout.shortcutsEnabled) !== shortcutsEnabled ||
-        next.sourcesRevision !== sourcesRevision) {
+        next.sourcesRevision !== sourcesRevision;
+      if (layoutChanged && !permissionsChanged && next.layout.glassStyle !== glassStyle &&
+          JSON.stringify(next.layout.pages) === JSON.stringify(pages)) {
+        revision = next.layout.revision;
+        glassStyle = next.layout.glassStyle;
+        setWidgetGlass(main, glassStyle);
+        return;
+      }
+      if (layoutChanged || permissionsChanged) {
         revision = next.layout.revision;
         sourcesRevision = next.sourcesRevision;
         pages = next.layout.pages;
+        glassStyle = next.layout.glassStyle;
         capability = next.shortcutCapability;
         actionsEnabled = Boolean(next.actionsEnabled);
         shortcutsEnabled = Boolean(next.layout.shortcutsEnabled);

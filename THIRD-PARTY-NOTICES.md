@@ -19,6 +19,7 @@
 - BetterLyrics 用于参考 Windows 媒体会话与歌词匹配的设计。上游许可证为 GPL-3.0。 [BetterLyrics 许可证](https://github.com/jayfunc/BetterLyrics/blob/dev/LICENSE)
 - Kotonoha 用于参考在播放位置采样之间用本地时钟推进歌词的设计。 [Kotonoha 播放时钟协议](https://github.com/locez/kotonoha/blob/main/plugins/README.md#clock)
 - Studio Waldbach 的 Liquid Glass CSS 用于参考分层模糊和饱和度。Nordify 的 CSS Liquid Glass 用于参考边缘高光与透明中心。两个项目均采用 MIT 许可。 [Liquid Glass CSS](https://github.com/waldbach/liquid-glass-css) · [CSS Liquid Glass](https://github.com/nordify/css-liquid-glass)
+- WCDuoGlass 展示了微信内置液态玻璃的视觉方向。本项目的折光效果通过独立编写的浏览器渲染实现。上游采用 GPL-3.0 许可。 [WCDuoGlass](https://github.com/PIE-xu/WCDuoGlass)
 - Windows 控制面板的设计审查参考 Damir Sokolovsky（@heydamir）的 unslop 流程，原技能采用 CC BY 4.0。 [unslop](https://heydamir.design/unslop) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 本仓库对上述设计思路采用独立实现。项目的 MIT 许可适用于本仓库的原创代码与演示素材。第三方代码、工具、商标、歌曲、歌词及专辑封面的权利归各自权利人。运行时获取歌词涉及 [LRCLIB](https://lrclib.net/docs)、[AMLL](https://amll.dev/reference/http-api/native)和网易云音乐，使用歌词内容时应遵守相应来源的条款并尊重原权利。

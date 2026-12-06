@@ -1,6 +1,7 @@
-.widget:not(.widget-weather-only), .widget-weather:not([data-shape="round"], [data-shape="capsule"]) {
+.widget:not(.widget-weather-only) {
   --corner-extent: var(--card-radius);
 }
+.widget-weather:not([data-shape="round"], [data-shape="capsule"]) { --corner-extent: var(--weather-radius); }
 .widget-v2-history-entry { --corner-extent: .75em; --continuous-stroke: #8885; }
 .widget-v2-button { --corner-extent: .7em; --continuous-stroke: var(--widget-line); }
 .console-header ~ section { --corner-extent: var(--panel-radius); }

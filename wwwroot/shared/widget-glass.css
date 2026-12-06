@@ -1,0 +1,39 @@
+.widget-glass-picker {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45em;
+}
+.widget-glass-definitions { position: fixed; pointer-events: none; }
+
+[data-glass-style="refraction"] :is(.widget:not(.widget-weather-only, .high-contrast), .widget-weather) {
+  --glass-rim-light: linear-gradient(142deg, #e5f8ff94, #e3f6ff25 32%, #b8d4ef26 66%, #dcf0ff69);
+  --tile-depth: 0 .18em .45em #07091740;
+}
+[data-glass-style="refraction"] :is(.widget:not(.widget-weather-only, .high-contrast), .widget-weather):not([data-continuous-corners]) {
+  border-color: #d9edff3d;
+  border-block-start-color: #e5f8ff70;
+  border-inline-start-color: #d6ecff51;
+}
+
+@media not (prefers-reduced-transparency: reduce) {
+  [data-glass-style="refraction"] .widget:not(.widget-image-card, .widget-weather-only, .high-contrast) {
+    background:
+      radial-gradient(ellipse at 8% -18%, #cbe8ff25, transparent 48%),
+      radial-gradient(ellipse at 96% 116%, #d9eaff16, transparent 42%);
+    -webkit-backdrop-filter: blur(3px) saturate(136%);
+    backdrop-filter: var(--glass-optics, blur(2px)) blur(.8px) saturate(136%);
+    box-shadow: 0 .18em .5em #07091735, inset 0 -9px 18px -17px #b7dbff9c;
+  }
+  [data-glass-style="refraction"] .widget-weather {
+    background:
+      radial-gradient(ellipse at 10% -16%, rgb(220 244 255 / calc(.22 * var(--weather-opacity))), transparent 50%),
+      var(--glass-face);
+    -webkit-backdrop-filter: var(--weather-filter);
+    backdrop-filter: var(--glass-optics, blur(0px)) var(--weather-filter);
+  }
+}
+
+@media (forced-colors: active) {
+  [data-glass-style="refraction"] :is(.widget, .widget-weather):not([data-continuous-corners]) { border-color: CanvasText; }
+}

@@ -4,7 +4,8 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
 sealed record DisplayLayout(int Revision, bool ShortcutsEnabled, DisplayPage[] Pages,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetManifest[]? WidgetLibrary = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetManifest[]? WidgetLibrary = null,
+    string GlassStyle = "soft");
 sealed record DisplayPage(string Id, string Name, string Kind, string Color, DisplayWidget[] Widgets,
     string BackgroundMode = "fixed");
 sealed record DisplayWidget(Guid Id, string Type, string Name, string Size, string Color,
@@ -113,6 +114,7 @@ sealed class DisplayPages
 
     private static string? Validate(DisplayLayout value, bool allowLegacyOverlap = false)
     {
+        if (value.GlassStyle is not ("soft" or "refraction")) return "小组件玻璃样式无效。";
         if (value.Revision < 0 || value.Revision == int.MaxValue ||
             value.Pages is not { Length: >= 2 and <= MaxPages } || value.Pages.Any(page => page == null))
             return $"界面总数需要在 2 至 {MaxPages} 个之间。";

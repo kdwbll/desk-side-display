@@ -207,6 +207,7 @@ export async function createDemo(notify) {
 
   function saveLayout(body) {
     if (body?.revision !== layout.revision) return error('界面已有更新，请重新读取。', 409);
+    if (!['soft', 'refraction'].includes(body.glassStyle ?? 'soft')) return error('小组件玻璃样式无效。');
     if (!Array.isArray(body.pages) || body.pages.length < 2 || body.pages.length > 10 ||
       !body.pages.every(page => Array.isArray(page?.widgets) && page.widgets.length <= 8 &&
         ['fixed', 'album'].includes(page.backgroundMode ?? 'fixed')) ||

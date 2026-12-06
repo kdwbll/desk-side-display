@@ -1,10 +1,12 @@
 .widget.widget-weather-only {
   background: transparent;
   border: 0;
+  border-radius: 0;
   padding: 0;
   box-shadow: none;
 }
 .widget-weather {
+  --weather-radius: 42px;
   --sky-top: #2e597b;
   --sky-bottom: #1c344c;
   --cloud: #c8e3ff;
@@ -23,7 +25,7 @@
   min-height: 7em;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--widget-accent, #8ed9ff) 32%, transparent);
-  border-radius: var(--card-radius);
+  border-radius: var(--weather-radius);
   box-shadow: var(--tile-depth);
   background: linear-gradient(110deg, #101d2cd6, transparent 95%),
     radial-gradient(ellipse at 82% -10%, #ffffff24, transparent 61%),

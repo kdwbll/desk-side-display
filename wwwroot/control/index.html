@@ -12,7 +12,9 @@
   <link rel="stylesheet" href="/shared/widget-placement.css">
   <link rel="stylesheet" href="/control/pages.css">
   <link rel="stylesheet" href="/shared/continuous-corners.css">
+  <link rel="stylesheet" href="/shared/widget-glass.css">
   <script src="/shared/continuous-corners.js" defer></script>
+  <script src="/shared/widget-glass.js" defer></script>
   <script src="/control/control.js" defer></script>
   <script src="/shared/lyric-appearance.js" defer></script>
   <script src="/shared/album-flow.js" defer></script>
@@ -139,6 +141,12 @@
           <button id="page-add" type="button">新建界面</button>
           <select id="page-preset" aria-label="页面预设"></select>
           <button id="page-add-preset" type="button" disabled>添加预设页面</button>
+          <label class="widget-glass-picker" for="widget-glass-style">小组件玻璃
+            <select id="widget-glass-style">
+              <option value="soft">柔光</option>
+              <option value="refraction">折光</option>
+            </select>
+          </label>
           <span id="page-count" class="detail"></span>
           <button id="pages-save" class="primary" type="button">保存界面</button>
         </div>

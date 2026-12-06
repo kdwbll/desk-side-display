@@ -8,6 +8,7 @@
   const detail = $('page-detail');
   const status = $('pages-status');
   const permission = $('page-shortcuts');
+  const glassStyle = $('widget-glass-style');
   const save = $('pages-save');
   const kinds = {
     clock: '时钟', image: '图片', emoji: 'Emoji', gif: 'GIF', date: '日期', music: '正在播放',
@@ -237,6 +238,7 @@
       save.disabled = !dirty();
     }, pixelTools);
     preview.prepend(backdrop);
+    setWidgetGlass(preview, draft.glassStyle);
     updateScene();
     document.dispatchEvent(new CustomEvent('page-flow-change', {
       detail: draft.pages.some(item => item.kind !== 'lyrics' && item.backgroundMode === 'album')
@@ -330,6 +332,7 @@
     if (page.widgets.length === 1) detail.querySelector('.page-widget-editor').open = true;
     refreshPreview();
     permission.checked = draft.shortcutsEnabled;
+    glassStyle.value = draft.glassStyle ?? 'soft';
     save.disabled = !dirty();
     $('widget-import-add').disabled = page.widgets.length >= 8 && !replacing;
   }
@@ -579,6 +582,12 @@
   permission.addEventListener('change', () => {
     if (!draft) return;
     draft.shortcutsEnabled = permission.checked;
+    save.disabled = !dirty();
+  });
+  glassStyle.addEventListener('change', () => {
+    if (!draft) return;
+    draft.glassStyle = glassStyle.value;
+    setWidgetGlass(preview, draft.glassStyle);
     save.disabled = !dirty();
   });
   save.addEventListener('click', async () => {
