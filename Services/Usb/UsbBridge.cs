@@ -17,6 +17,21 @@ sealed class UsbBridge(AndroidTools tools, int displayPort, bool openOnConnect, 
     public string Status => Link.Status;
     public bool WirelessPaired => Volatile.Read(ref wireless) != null;
 
+    public async Task<string[]?> DiscoverPairingAddressesAsync(CancellationToken token)
+    {
+        if (tools.FindAdb() is not { } adb) return null;
+        try
+        {
+            var (code, output) = await RunAsync(adb, token, "mdns", "services");
+            return code == 0 ? WirelessDevice.PairingAddresses(output) : null;
+        }
+        catch (Exception error) when (!token.IsCancellationRequested &&
+            error is System.ComponentModel.Win32Exception or IOException or OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
     public async Task<string?> PairAsync(string? address, string? code, CancellationToken token)
     {
         var endpoint = WirelessDevice.LocalAddress(address);

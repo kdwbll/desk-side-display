@@ -129,6 +129,13 @@ if (packaged)
     });
 }
 
+app.MapPost("/api/wireless/discover", async (UsbBridge bridge, CancellationToken token) =>
+{
+    var addresses = await bridge.DiscoverPairingAddressesAsync(token);
+    return addresses == null ? Error("无法查找手机，请保持手机的配对码弹窗打开，再手动填入配对地址。")
+        : Results.Ok(new { addresses });
+});
+
 app.MapPost("/api/wireless/pair", async (WirelessPairRequest request, UsbBridge bridge, CancellationToken token) =>
 {
     var error = await bridge.PairAsync(request.Address, request.Code, token);

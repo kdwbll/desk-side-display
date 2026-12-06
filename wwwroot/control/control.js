@@ -8,6 +8,8 @@ const exitDisplay = document.getElementById('exit-display');
 const usbSetupMessage = document.getElementById('usb-setup-message');
 const wirelessSetup = document.getElementById('wireless-setup');
 const wirelessPair = document.getElementById('wireless-pair');
+const wirelessPairAddress = document.getElementById('wireless-pair-address');
+const wirelessFound = document.getElementById('wireless-found');
 const wirelessConnect = document.getElementById('wireless-connect');
 const wirelessCode = document.getElementById('wireless-code');
 const wirelessMessage = document.getElementById('wireless-message');
@@ -93,7 +95,7 @@ function render() {
   adbSetup.hidden = status?.usb !== 'tools-missing';
   wirelessSetup.hidden = !status?.wireless;
   wirelessConnect.hidden = !status?.wireless?.paired;
-  for (const field of wirelessSetup.querySelectorAll('input, button')) {
+  for (const field of wirelessSetup.querySelectorAll('input, button, select')) {
     field.disabled = changingWireless || status?.usb === 'tools-missing';
   }
   lyricDefaults.hidden = !status?.lyricDefaults;
@@ -261,9 +263,46 @@ async function changeWireless(action, data, success) {
   }
 }
 
+document.getElementById('wireless-discover').addEventListener('click', async () => {
+  if (changingWireless || !state?.control?.wireless) return;
+  changingWireless = true;
+  wirelessFound.hidden = true;
+  wirelessMessage.textContent = '正在查找打开配对码弹窗的手机…';
+  render();
+  let focus;
+  try {
+    const { addresses } = await send('/api/wireless/discover');
+    if (addresses.length === 1) {
+      wirelessPairAddress.value = addresses[0];
+      wirelessMessage.textContent = '已填入配对地址，请输入手机上的六位配对码。';
+      focus = wirelessCode;
+    } else if (addresses.length > 1) {
+      wirelessFound.replaceChildren(new Option('选择手机的配对地址', ''),
+        ...addresses.map(address => new Option(address, address)));
+      wirelessFound.hidden = false;
+      wirelessMessage.textContent = '找到多台手机，请选择与手机弹窗一致的地址。';
+      focus = wirelessFound;
+    } else {
+      wirelessMessage.textContent = '未找到手机。保持配对码弹窗打开后重试，也可以手动填入地址。';
+    }
+  } catch (error) {
+    wirelessMessage.textContent = error.message;
+  } finally {
+    changingWireless = false;
+    render();
+    focus?.focus();
+  }
+});
+
+wirelessFound.addEventListener('change', () => {
+  if (!wirelessFound.value) return;
+  wirelessPairAddress.value = wirelessFound.value;
+  wirelessCode.focus();
+});
+
 wirelessPair.addEventListener('submit', event => {
   event.preventDefault();
-  changeWireless('pair', { address: document.getElementById('wireless-pair-address').value, code: wirelessCode.value },
+  changeWireless('pair', { address: wirelessPairAddress.value, code: wirelessCode.value },
     '已配对，请等待自动连接。如果手机没连上，可填写无线调试主页面显示的地址进行手动连接。');
 });
 wirelessConnect.addEventListener('submit', event => {

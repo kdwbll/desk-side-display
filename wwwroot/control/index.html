@@ -77,8 +77,10 @@
       </div>
       <details class="timing" id="wireless-setup" hidden>
         <summary>通过 Wi-Fi 连接</summary>
-        <p class="detail">让手机和电脑加入同一个 Wi-Fi。手机打开「开发者选项 → 无线调试 → 使用配对码配对设备」，将弹窗里的地址和配对码填到这里。</p>
+        <p class="detail">让手机和电脑加入同一个 Wi-Fi。手机打开「开发者选项 → 无线调试 → 使用配对码配对设备」，然后点「查找手机」并输入六位配对码。</p>
         <form class="actions" id="wireless-pair">
+          <button type="button" id="wireless-discover">查找手机</button>
+          <select id="wireless-found" aria-label="选择找到的配对地址" hidden></select>
           <label for="wireless-pair-address">配对地址</label>
           <input id="wireless-pair-address" placeholder="192.168.1.20:37001" autocomplete="off" maxlength="21" required>
           <label for="wireless-code">配对码</label>

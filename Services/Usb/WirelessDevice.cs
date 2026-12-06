@@ -22,19 +22,31 @@ sealed partial record WirelessDevice(string Id, string? Address = null)
 
     public string? FindAdvertisedSerial(string output, string? address = null)
     {
-        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var service in ReadAdvertisements(output))
         {
-            var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (fields.Length != 3 || fields[1].TrimEnd('.') != "_adb-tls-connect._tcp" ||
-                LocalAddress(fields[2]) is not { } endpoint || (address != null && endpoint != address) ||
-                !fields[0].All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_'))
+            if (service.Type != "_adb-tls-connect._tcp" || (address != null && service.Address != address) ||
+                !service.Instance.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_'))
                 continue;
 
             // Connecting by the service name keeps the paired device identity in ADB's device list.
-            var serial = fields[0] + ServiceSuffix;
+            var serial = service.Instance + ServiceSuffix;
             if (Matches(serial)) return serial;
         }
         return null;
+    }
+
+    public static string[] PairingAddresses(string output) => ReadAdvertisements(output)
+        .Where(service => service.Type == "_adb-tls-pairing._tcp")
+        .Select(service => service.Address).Distinct().Order(StringComparer.Ordinal).ToArray();
+
+    private static IEnumerable<(string Instance, string Type, string Address)> ReadAdvertisements(string output)
+    {
+        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (fields.Length == 3 && LocalAddress(fields[2]) is { } address)
+                yield return (fields[0], fields[1].TrimEnd('.'), address);
+        }
     }
 
     private static string ServiceName(string id) => id.StartsWith("adb-", StringComparison.Ordinal) ? id : "adb-" + id;
