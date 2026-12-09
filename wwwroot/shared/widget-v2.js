@@ -1,7 +1,7 @@
 'use strict';
 
 window.widgetV2 = (() => {
-  const { node, metrics, byteRate } = deskWidgets;
+  const { node, metrics, byteRate, styleWidget } = deskWidgets;
   const iconBase = new URL('./icons/', document.currentScript.src);
   const pictureIcons = new Set(['disk', 'network', 'volume', 'battery', 'calendar-time', 'progress-time',
     'focus-time', 'stopwatch-time', 'world-time', 'quick-time']);
@@ -492,7 +492,7 @@ window.widgetV2 = (() => {
   function make(widget, run, interactive = false) {
     const manifest = widget.manifest;
     const tile = node('article', 'widget widget-' + widget.size + ' widget-v2');
-    tile.style.setProperty('--widget-accent', widget.color);
+    styleWidget(tile, widget);
     const execute = run ? (trigger, parameters) => run(widget, trigger, parameters) : null;
     if (execute && manifest.actions) actionsByTile.set(tile, { actions: manifest.actions, execute });
     const title = node('span', 'widget-label', widget.name);
@@ -520,6 +520,7 @@ window.widgetV2 = (() => {
       }] : [])
     ];
     const weatherOnly = blocks.length === 1 && blocks[0].kind === 'weather';
+    if (blocks.some(block => block.kind === 'history')) tile.classList.add('widget-with-history');
     if (blocks.length === 1 && blocks[0].kind === 'mixer') tile.classList.add('widget-mixer-only');
     const showTitle = Boolean(widget.name.trim()) && !weatherOnly;
     title.hidden = !showTitle;

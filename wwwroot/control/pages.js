@@ -2,7 +2,7 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  const { node, make, metrics } = deskWidgets;
+  const { node, make, metrics, styleWidget } = deskWidgets;
   const editor = $('page-editor');
   const list = $('page-order');
   const detail = $('page-detail');
@@ -201,6 +201,61 @@
     parent.append(label);
   }
 
+  function editTypography(parent, widget) {
+    const group = node('fieldset', 'widget-typography-fields');
+    group.append(node('legend', '', '文字外观'));
+    const labels = [['title', '标题'], ['body', '正文／读数'], ['detail', '辅助文字']];
+    for (const [role, label] of labels) {
+      const row = node('div', 'widget-typography-row');
+      const sizeLabel = node('label', '', label + '字号（px）');
+      const size = node('input');
+      size.type = 'number';
+      size.min = 6;
+      size.max = 160;
+      size.step = 1;
+      size.placeholder = '自动';
+      size.value = widget.typography?.[role]?.size ?? '';
+      sizeLabel.append(size);
+
+      const colorLabel = node('label', '', label + '颜色');
+      const color = node('input');
+      color.type = 'color';
+      color.value = widget.typography?.[role]?.color ?? '#ffffff';
+      const reset = button('自动', () => {
+        size.value = '';
+        apply({});
+      });
+      reset.setAttribute('aria-label', '重置' + label + '字号和颜色');
+      colorLabel.append(color);
+      row.append(sizeLabel, colorLabel, reset);
+      group.append(row);
+
+      const sync = () => {
+        reset.disabled = !widget.typography?.[role];
+        color.value = widget.typography?.[role]?.color ?? '#ffffff';
+      };
+      sync();
+      function apply(style) {
+        const next = { ...widget.typography };
+        if (style.size != null || style.color != null) next[role] = style;
+        else delete next[role];
+        if (Object.keys(next).length) widget.typography = next;
+        else delete widget.typography;
+        const frame = preview.querySelector('[data-widget-id="' + CSS.escape(widget.id) + '"]');
+        const tile = frame?.querySelector(':scope > .widget') ?? preview.querySelector('.clipboard-page-card');
+        if (tile) styleWidget(tile, widget);
+        sync();
+        save.disabled = !dirty();
+      }
+      size.addEventListener('input', () => {
+        if (size.validity.valid) apply({ ...widget.typography?.[role], size: size.value === '' ? null : size.valueAsNumber });
+      });
+      size.addEventListener('change', () => { if (!size.validity.valid) size.value = widget.typography?.[role]?.size ?? ''; });
+      color.addEventListener('input', () => apply({ ...widget.typography?.[role], color: color.value }));
+    }
+    parent.append(group);
+  }
+
   function renderOrder() {
     list.replaceChildren(...draft.pages.map((page, index) => {
       const row = node('li');
@@ -377,7 +432,8 @@
       widget.size = value;
       if (widget.placement) widget.placement = widgetPlacement.preset(page, widget, value);
     }, { entries: sizes });
-    field(fields, '颜色', widget.color, value => { widget.color = value; }, { type: 'color' });
+    field(fields, '强调色', widget.color, value => { widget.color = value; }, { type: 'color' });
+    editTypography(fields, widget);
     if (widget.type === 'text') field(fields, '内容', widget.text, value => { widget.text = value; }, { max: 160 });
     if (widget.type === 'emoji') field(fields, 'Emoji 内容', widget.text, value => { widget.text = value; },
       { max: 32, placeholder: '按 Win + . 打开表情面板' });

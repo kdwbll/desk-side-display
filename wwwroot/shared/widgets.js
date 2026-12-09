@@ -39,6 +39,21 @@ window.deskWidgets = (() => {
     if (element.textContent !== text) element.textContent = text;
   }
 
+  function styleWidget(tile, widget) {
+    tile.style.setProperty('--widget-accent', widget.color);
+    for (const role of ['title', 'body', 'detail']) {
+      const style = widget.typography?.[role];
+      const size = style?.size;
+      const color = style?.color;
+      const validSize = Number.isInteger(size) && size >= 6 && size <= 160;
+      const validColor = typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color);
+      tile.toggleAttribute('data-' + role + '-size', validSize);
+      tile.toggleAttribute('data-' + role + '-color', validColor);
+      tile.style.setProperty('--widget-' + role + '-size', validSize ? size + 'px' : '');
+      tile.style.setProperty('--widget-' + role + '-color', validColor ? color : '');
+    }
+  }
+
   function byteRate(value) {
     return value >= 1048576 ? [1048576, ' MiB/s'] : value >= 1024 ? [1024, ' KiB/s'] : [1, ' B/s'];
   }
@@ -123,7 +138,7 @@ window.deskWidgets = (() => {
       paper.setAttribute('aria-hidden', 'true');
       tile.append(paper);
     }
-    tile.style.setProperty('--widget-accent', widget.color);
+    styleWidget(tile, widget);
     const value = node('span', 'widget-value');
     const detail = node('span', 'widget-detail');
     const face = node('span', metric ? 'widget-gauge' : 'widget-face');
@@ -180,7 +195,7 @@ window.deskWidgets = (() => {
 
   function makeImage(widget) {
     const tile = node('article', 'widget widget-' + widget.size + ' widget-image-card');
-    tile.style.setProperty('--widget-accent', widget.color);
+    styleWidget(tile, widget);
     const image = node('img', 'widget-card-image');
     image.alt = widget.name.trim() || (widget.type === 'gif' ? 'GIF 动图' : '自选图片');
     image.style.objectFit = widget.fit ?? 'contain';
@@ -197,7 +212,7 @@ window.deskWidgets = (() => {
 
   function makeEmoji(widget) {
     const tile = node('article', 'widget widget-' + widget.size + ' widget-emoji');
-    tile.style.setProperty('--widget-accent', widget.color);
+    styleWidget(tile, widget);
     tile.append(node('span', 'widget-emoji-value', widget.text));
     if (widget.name.trim()) tile.append(node('span', 'widget-label', widget.name));
     return { element: tile, update() {} };
@@ -205,7 +220,7 @@ window.deskWidgets = (() => {
 
   function makeShortcut(widget, press) {
     const tile = node('button', 'widget widget-' + widget.size + ' widget-shortcut');
-    tile.style.setProperty('--widget-accent', widget.color);
+    styleWidget(tile, widget);
     tile.type = 'button';
     tile.disabled = !press;
     const name = widget.name.trim();
@@ -249,7 +264,7 @@ window.deskWidgets = (() => {
 
   function makeMusic(widget, control) {
     const tile = node('article', 'widget widget-' + widget.size + ' widget-music');
-    tile.style.setProperty('--widget-accent', widget.color);
+    styleWidget(tile, widget);
     const cover = artwork();
     const title = node('span', 'widget-music-title');
     const bar = node('div', 'widget-music-progress');
@@ -298,5 +313,5 @@ window.deskWidgets = (() => {
     return { element: tile, update };
   }
 
-  return { make, metrics, node, artwork, byteRate };
+  return { make, metrics, node, artwork, byteRate, styleWidget };
 })();

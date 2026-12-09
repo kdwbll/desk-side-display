@@ -1,0 +1,50 @@
+/* Only explicit overrides apply, including on widgets with their own size and color rules. */
+.widget[data-title-size] :where(
+  .widget-label, .widget-music-title, .widget-seek-title, .weather-place, .widget-calendar caption
+) {
+  font-size: var(--widget-title-size) !important;
+}
+
+.widget[data-title-color] :where(
+  .widget-label, .widget-music-title, .widget-seek-title, .weather-place, .widget-calendar caption
+) {
+  color: var(--widget-title-color) !important;
+}
+
+.widget[data-body-size] :where(
+  .widget-value, .widget-v2-value, .widget-emoji-value, .widget-keycaps kbd, .widget-control-app-name,
+  .widget-control-reading:not(.widget-seek-details *, .widget-mixer-channel *),
+  .widget-v2-history-content, .widget-v2-files li, .widget-v2-button, .widget-timer time,
+  .widget-calendar td, .weather-temperature
+) {
+  font-size: var(--widget-body-size) !important;
+}
+
+.widget[data-body-color] :where(
+  .widget-value, .widget-v2-value, .widget-emoji-value, .widget-keycaps kbd, .widget-control-app-name,
+  .widget-control-reading:not(.widget-seek-details *, .widget-mixer-channel *),
+  .widget-v2-history-content, .widget-v2-files li, .widget-v2-button, .widget-timer time,
+  .widget-calendar td, .weather-temperature
+) {
+  color: var(--widget-body-color) !important;
+}
+
+.widget[data-detail-size] :where(
+  .widget-detail, .widget-v2-label, .widget-reading-unit, .widget-key-join,
+  .widget-seek-details .widget-control-reading, .widget-mixer-channel .widget-control-reading,
+  .widget-v2-history-time, .widget-v2-empty, .widget-v2-credit, .widget-mixer-empty,
+  .widget-quick-presets .widget-timer-button, .widget-focus-phase, .widget-laps li,
+  .widget-calendar th, .weather-condition, .weather-stat, .weather-credit, .widget-card-image-empty
+) {
+  font-size: var(--widget-detail-size) !important;
+}
+
+.widget[data-detail-color] :where(
+  .widget-detail, .widget-v2-label, .widget-reading-unit, .widget-key-join,
+  .widget-seek-details .widget-control-reading, .widget-mixer-channel .widget-control-reading,
+  .widget-v2-history-time, .widget-v2-empty, .widget-v2-credit, .widget-mixer-empty,
+  .widget-quick-presets .widget-timer-button, .widget-focus-phase, .widget-laps li,
+  .widget-calendar th, .weather-condition, .weather-stat, .weather-credit, .widget-card-image-empty
+) {
+  color: var(--widget-detail-color) !important;
+}

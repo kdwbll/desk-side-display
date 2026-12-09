@@ -12,7 +12,15 @@ sealed record DisplayWidget(Guid Id, string Type, string Name, string Size, stri
     string? Text = null, string? Metric = null, string? Keys = null, WidgetManifest? Manifest = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetPlacement? Placement = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MediaId = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Fit = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Fit = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTypography? Typography = null);
+sealed record WidgetTypography(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTextStyle? Title = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTextStyle? Body = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTextStyle? Detail = null);
+sealed record WidgetTextStyle(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Size = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Color = null);
 sealed record WidgetPlacement(int X, int Y, int Width, int Height)
 {
     public bool IsValid() => Width is >= 55 and <= 1000 && Height is >= 65 and <= 1000 &&
@@ -134,6 +142,9 @@ sealed class DisplayPages
                 if (widget == null || widget.Id == Guid.Empty || !widgetIds.Add(widget.Id) ||
                     !DisplayName(widget.Name) || !Size(widget.Size) || !Color(widget.Color))
                     return "组件的名称、尺寸、颜色或标识无效。";
+                if (widget.Typography is { } typography &&
+                    !(ValidTextStyle(typography.Title) && ValidTextStyle(typography.Body) && ValidTextStyle(typography.Detail)))
+                    return "组件文字字号须为 6–160 像素，颜色须为六位十六进制色值。";
                 if (widget.Placement is { } rect)
                 {
                     if (!rect.IsValid()) return "组件位置及尺寸必须在界面范围内。";
@@ -185,6 +196,8 @@ sealed class DisplayPages
 
     private static bool Named(string? text, int limit) => !string.IsNullOrWhiteSpace(text) && text.Length <= limit;
     private static bool DisplayName(string? text) => text is { Length: <= 24 };
+    private static bool ValidTextStyle(WidgetTextStyle? style) => style == null ||
+        ((style.Size is null or (>= 6 and <= 160)) && (style.Color == null || Color(style.Color)));
     private static bool Size(string? value) => value is "small" or "medium" or "large";
     private static bool Color(string? value) => value is { Length: 7 } && ColorPattern.IsMatch(value);
 

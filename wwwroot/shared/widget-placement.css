@@ -11,6 +11,7 @@
   min-height: 0;
   overflow: auto;
   touch-action: pan-y;
+  align-content: start;
 }
 .clipboard-page-card .widget-v2-history { display: flex; flex-direction: column; min-height: 0; }
 .clipboard-page-card .widget-v2-history-list {
@@ -18,7 +19,8 @@
   padding-inline: 0;
   scrollbar-gutter: stable both-edges;
 }
-.clipboard-page-card .widget-v2-empty { margin: auto; }
+.widget-with-history :is(.widget-v2-history, .widget-v2-history-list) { align-content: start; }
+.widget-with-history .widget-v2-empty { min-height: 0; }
 
 .widget-stage {
   position: absolute;
@@ -49,6 +51,7 @@
   scrollbar-width: thin;
 }
 .widget-placed > .widget .widget-label { padding-inline: .12em; }
+.widget.widget-with-history { align-content: start; }
 .widget-placed > .widget-mixer-only {
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;

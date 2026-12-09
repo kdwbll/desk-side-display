@@ -34,6 +34,15 @@
 }
 .page-widget-editor summary, #widget-import summary { cursor: pointer; font-weight: 600; }
 .page-widget-editor .widget-fields { margin-top: 8px; }
+.widget-fields .widget-typography-fields {
+  flex: 1 0 100%;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  padding: 10px 0 0;
+}
+.widget-typography-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.widget-typography-row input[type=number] { width: 7em; }
 .page-widget-editor button { margin-top: 8px; }
 #page-detail .widget-layout-preview {
   position: relative;

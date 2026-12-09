@@ -228,6 +228,12 @@ export async function createDemo(notify) {
     const library = new Map(layout.widgetLibrary.map(item => [item.widget || item.name, item]));
     for (const page of body.pages) {
       for (const widget of page.widgets) {
+        const typography = widget.typography;
+        if (typography && ['title', 'body', 'detail'].some(role => {
+          const style = typography[role];
+          return style && ((style.size != null && (!Number.isInteger(style.size) || style.size < 6 || style.size > 160)) ||
+            (style.color != null && !/^#[0-9a-f]{6}$/i.test(style.color)));
+        })) return error('组件文字字号须为 6–160 像素，颜色须为六位十六进制色值。');
         if (widget.type !== 'custom') continue;
         if (!manifestValid(widget.manifest)) return error('自定义组件格式无效。');
         const item = { ...widget.manifest, name: widget.name, size: widget.size, color: widget.color };
