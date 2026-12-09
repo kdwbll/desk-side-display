@@ -104,7 +104,8 @@
   cursor: move;
   touch-action: none;
 }
-.widget-layout-preview .widget-placed > .widget { pointer-events: none; overflow: hidden; }
+.widget-layout-preview .widget-placed > .widget { pointer-events: none; }
+.widget-layout-preview .widget-placed > .widget:not(.widget-weather-only) { overflow: hidden; }
 .widget-layout-preview .widget-placed.selected, .widget-layout-preview .widget-placed:focus-visible {
   z-index: 2;
   outline: 2px solid #b6f1e2;
