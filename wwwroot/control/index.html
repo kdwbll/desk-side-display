@@ -47,9 +47,20 @@
     </header>
     <section id="release-update" class="release-update" aria-label="新版本" hidden>
       <p id="release-update-text" role="status"></p>
-      <a id="release-update-link" target="_blank" rel="noopener noreferrer">前往 GitHub 下载</a>
+      <button id="release-update-install" class="primary" type="button" hidden>开始更新</button>
+      <a id="release-update-link" target="_blank" rel="noopener noreferrer" hidden>在 GitHub 查看版本</a>
       <button id="release-update-dismiss" type="button">稍后</button>
+      <div id="release-update-help" class="release-update-help" hidden>
+        <p role="status">GitHub 连接超时，请更换网络环境，或将以下内容发送给你的 AI 智能体（豆包、Codex 等）。</p>
+        <textarea id="release-update-prompt" aria-label="副屏更新提示词" rows="5" readonly></textarea>
+        <button id="release-update-copy" type="button">一键复制提示词</button>
+        <span id="release-update-copy-status" role="status"></span>
+      </div>
     </section>
+    <dialog id="release-update-progress" aria-labelledby="release-update-progress-text">
+      <p id="release-update-progress-text" role="status"></p>
+      <progress aria-label="更新正在进行"></progress>
+    </dialog>
     <aside class="console-rail">
       <nav aria-label="控制面板栏目">
         <a href="#display"><img src="/control/icons/display.png" alt="" width="20" height="20">手机显示</a>

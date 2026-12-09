@@ -21,6 +21,8 @@ var iphoneEdition = true;
 #else
 var iphoneEdition = false;
 #endif
+if (packaged && UpdateInstaller.TryRun(args)) return;
+args = UpdateInstaller.ReadStartupArguments(args, out var updateReady);
 var openControl = packaged || args.Contains("--open-control");
 var instanceName = $@"Local\DeskSideDisplay-{controlPort}-{(iphoneEdition ? "iPhone" : "desktop")}";
 using var showConsole = openControl ? new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + "-Show") : null;
@@ -153,6 +155,18 @@ if (packaged)
         ? Results.Ok(await updates.CheckAsync()) : Results.NotFound());
     app.MapPost("/api/update", async (HttpContext context) => context.Connection.LocalPort == controlPort
         ? Results.Ok(await updates.CheckAsync(refresh: true)) : Results.NotFound());
+    app.MapPost("/api/update/install", async (UpdateRequest request, HttpContext context, IHostApplicationLifetime lifetime) =>
+    {
+        if (context.Connection.LocalPort != controlPort) return Results.NotFound();
+        var result = await updates.InstallAsync(request.Version, lifetime.ApplicationStopping);
+        if (result.Error is not null) return Results.Json(result, statusCode: result.Error == "busy" ? 409 : 400);
+        context.Response.OnCompleted(() =>
+        {
+            lifetime.StopApplication();
+            return Task.CompletedTask;
+        });
+        return Results.Ok(result);
+    });
 
     app.MapPost("/api/usb/install", async (HttpContext context) =>
     {
@@ -557,7 +571,7 @@ if (showConsole is null)
 else
 {
     var profile = Path.Combine(installRoot ?? data, "webview2");
-    await DesktopConsole.RunAsync(new Uri(controlUrl + "/"), profile, showConsole, app.Lifetime.ApplicationStopping);
+    await DesktopConsole.RunAsync(new Uri(controlUrl + "/"), profile, showConsole, app.Lifetime.ApplicationStopping, updateReady);
     await app.StopAsync();
 }
 
@@ -647,6 +661,7 @@ static IResult Error(string message, int code = 400) =>
     Results.Text(message, "text/plain; charset=utf-8", statusCode: code);
 
 sealed record MusicSourceRequest(string Source);
+sealed record UpdateRequest(string Version);
 sealed record DisplayViewport(int Width, int Height);
 sealed record WirelessPairRequest(string Address, string Code);
 sealed record WirelessConnectRequest(string Address);

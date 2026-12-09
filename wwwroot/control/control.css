@@ -21,6 +21,29 @@ body { margin: 0; }
 [hidden] { display: none !important; }
 .release-update { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .release-update a { color: var(--selected); }
+.release-update-help { flex: 1 0 100%; min-width: 0; }
+.release-update-help textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+#release-update-progress {
+  width: min(90vw, 420px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  color: var(--text);
+}
+#release-update-progress progress { width: 100%; margin-top: 10px; accent-color: var(--selected); }
+#release-update-progress::backdrop { background: #0005; }
 main {
   width: min(100%, 1480px);
   margin-inline: auto;

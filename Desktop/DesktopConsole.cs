@@ -9,6 +9,7 @@ sealed class DesktopConsole : Form
     private readonly string profile;
     private readonly EventWaitHandle showRequested;
     private readonly CancellationToken stopping;
+    private Action? onReady;
     private readonly ContextMenuStrip trayMenu = new();
     private readonly NotifyIcon tray;
     private readonly Label loading = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Text = "正在打开控制台…" };
@@ -19,12 +20,13 @@ sealed class DesktopConsole : Form
     private bool loaded;
     private bool checkOnLoad;
 
-    private DesktopConsole(Uri address, string profile, EventWaitHandle showRequested, CancellationToken stopping, Icon icon)
+    private DesktopConsole(Uri address, string profile, EventWaitHandle showRequested, CancellationToken stopping, Icon icon, Action? onReady)
     {
         this.address = address;
         this.profile = profile;
         this.showRequested = showRequested;
         this.stopping = stopping;
+        this.onReady = onReady;
         Text = "桌面副屏";
         Icon = icon;
         StartPosition = FormStartPosition.CenterScreen;
@@ -42,7 +44,7 @@ sealed class DesktopConsole : Form
         Shown += async (_, _) => await InitializeAsync();
     }
 
-    public static Task RunAsync(Uri address, string profile, EventWaitHandle showRequested, CancellationToken stopping)
+    public static Task RunAsync(Uri address, string profile, EventWaitHandle showRequested, CancellationToken stopping, Action? onReady = null)
     {
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -53,7 +55,7 @@ sealed class DesktopConsole : Form
                 Application.EnableVisualStyles();
                 using var stream = typeof(DesktopConsole).Assembly.GetManifestResourceStream("DeskSideDisplay.ico")!;
                 using var icon = new Icon(stream);
-                using var console = new DesktopConsole(address, profile, showRequested, stopping, icon);
+                using var console = new DesktopConsole(address, profile, showRequested, stopping, icon, onReady);
                 Application.Run(console);
                 completed.SetResult();
             }
@@ -128,6 +130,7 @@ sealed class DesktopConsole : Form
                 loading.Hide();
                 view.Show();
                 loaded = true;
+                Interlocked.Exchange(ref onReady, null)?.Invoke();
                 if (checkOnLoad) RequestUpdate();
             };
             view.Source = address;
