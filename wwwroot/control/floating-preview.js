@@ -25,6 +25,19 @@ window.createFloatingPreview = (preview, editor) => {
   let geometry;
   let drag;
   let pending;
+  let source;
+
+  function setViewport(viewport) {
+    const valid = viewport && Number.isFinite(viewport.width) && Number.isFinite(viewport.height) &&
+      viewport.width >= viewport.height && viewport.height > 0;
+    const next = valid ? viewport : source ?? { width: 880, height: 396 };
+    if (next.width === source?.width && next.height === source.height) return;
+    source = next;
+    anchor.style.setProperty('--preview-aspect', source.width + ' / ' + source.height);
+    anchor.style.setProperty('--preview-source-width', source.width + 'px');
+    anchor.style.setProperty('--preview-source-height', source.height + 'px');
+    schedule();
+  }
 
   function viewport() {
     const width = document.documentElement.clientWidth;
@@ -55,8 +68,7 @@ window.createFloatingPreview = (preview, editor) => {
     geometry = { x, y, width, ratio, minWidth, maxWidth };
     panel.style.left = bounds.left + x + 'px';
     panel.style.top = bounds.top + y + 'px';
-    screen.style.setProperty('--preview-scale', (width - 16) / size.width);
-    screen.style.setProperty('--preview-source-width', size.width + 'px');
+    screen.style.setProperty('--preview-scale', (width - 16) / source.width);
     screen.style.setProperty('--preview-window-width', width - 16 + 'px');
     screen.style.setProperty('--preview-window-height', (width - 16) * ratio + 'px');
   }
@@ -75,6 +87,8 @@ window.createFloatingPreview = (preview, editor) => {
       geometry = undefined;
       drag = undefined;
     }
+    if (!anchor.classList.contains('preview-detached') && rect.width > 0)
+      screen.style.setProperty('--preview-scale', rect.width / source.width);
   }
 
   function schedule() {
@@ -126,5 +140,6 @@ window.createFloatingPreview = (preview, editor) => {
     host.addEventListener('scroll', schedule, { passive: true });
     host.addEventListener('resize', schedule);
   }
-  return anchor;
+  setViewport();
+  return { anchor, setViewport };
 };

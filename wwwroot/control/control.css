@@ -146,7 +146,7 @@ main > section {
 #lan-scan { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; margin-block: 8px; }
 #lan-qr { border-radius: var(--control-radius); }
 #offset { color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
-button, select, .file-picker, input[type=text], input[type=number] {
+:is(button, select, .file-picker, input[type=text], input[type=number]):where(:not(.widget *)) {
   min-height: 36px;
   max-width: 100%;
   padding: 4px 12px;
@@ -156,13 +156,13 @@ button, select, .file-picker, input[type=text], input[type=number] {
   border-radius: var(--control-radius);
   background: var(--surface);
 }
-button:not(:disabled), select:not(:disabled), .file-picker:not(:has(input:disabled)) { cursor: pointer; }
-button:not(:disabled), .file-picker { transition: background-color 140ms ease-out, color 140ms ease-out; }
-button:not(:disabled):hover, .file-picker:not(:has(input:disabled)):hover { background-color: var(--raised); }
-button[aria-pressed="true"] { background: var(--selection); color: var(--selected); }
+:is(button, select):not(:disabled):where(:not(.widget *)), .file-picker:not(:has(input:disabled)) { cursor: pointer; }
+button:not(:disabled):where(:not(.widget *)), .file-picker { transition: background-color 140ms ease-out, color 140ms ease-out; }
+button:not(:disabled):hover:where(:not(.widget *)), .file-picker:not(:has(input:disabled)):hover { background-color: var(--raised); }
+button[aria-pressed="true"]:where(:not(.widget *)) { background: var(--selection); color: var(--selected); }
 button.primary { background: var(--selected); color: var(--selected-text); border-color: transparent; font-weight: 600; }
 button.primary:not(:disabled):hover { background: color-mix(in srgb, var(--selected) 88%, var(--text)); }
-button:disabled, select:disabled, .file-picker:has(input:disabled) { opacity: .52; }
+:is(button, select):disabled:where(:not(.widget *)), .file-picker:has(input:disabled) { opacity: .52; }
 input[type=checkbox] { accent-color: var(--selected); }
 :focus-visible, .file-picker:focus-within { outline: 2px solid var(--selected); outline-offset: 2px; }
 .file-picker { position: relative; display: inline-flex; align-items: center; }

@@ -50,30 +50,6 @@
     layout: { columns: 2, gap: 10 },
     blocks: [{ kind: 'clock' }, { kind: 'text', text: '{{time}}\n{{date}}' }]
   };
-  const previewData = {
-    state: { song: { title: '窗外有风', artist: '桌面副屏演示' }, positionMs: 65000, durationMs: 188000,
-      media: { id: 'preview', title: '窗外有风', positionMs: 65000, durationMs: 188000 } },
-    hardware: {
-      values: { 'cpu.usage': 33, 'cpu.temperature': 65, 'gpu.usage': 6, 'gpu.temperature': 52,
-        'gpu.power': 41, 'gpu.clock': 2520, 'gpu.fan': 34, 'ram.used': 23, 'ram.total': 64, 'ram.usage': 36,
-        'disk.used': 240, 'disk.free': 236, 'disk.total': 476, 'disk.usage': 50.4,
-        'disk.read': 18454937, 'disk.write': 3921674 },
-      gpuName: 'GPU 演示',
-      history: Array.from({ length: 60 }, (_, i) => ({ at: 2000 * i,
-        values: { 'cpu.usage': 33 + 12 * Math.sin(i / 4) * Math.cos(i / 9) } }))
-    },
-    data: { 'weather.temperature': 16, 'weather.feels': 14, 'weather.code': 0, 'weather.wind': 3,
-      'volume.percent': 62, 'volume.muted': false, 'power.percent': 81, 'network.down': 2411724, 'network.up': 39321,
-      'network.latency': 3,
-      'microphone.percent': 76, 'microphone.muted': false,
-      'audio.mixer': [
-        { id: 'preview-music', name: 'Apple Music', percent: 56, muted: false },
-        { id: 'preview-edge', name: 'Microsoft Edge', percent: 35, muted: false },
-        { id: 'preview-system', name: '系统声音', percent: 20, muted: true }
-      ],
-      'weather.humidity': 54, 'weather.day': true, 'weather.place': '示例地点', 'weather.configured': true,
-      'clipboard.history': [{ id: 'preview', kind: 'text', text: '剪贴板示例', copiedAt: '2026-01-01T10:00:00Z' }] }
-  };
   const sizes = [['small', '小'], ['medium', '中'], ['large', '大']];
   const weatherShapes = [['card', '卡片'], ['round', '圆形'], ['capsule', '胶囊'], ['square', '方形']];
   const defaultZones = ['Asia/Shanghai', 'Asia/Tokyo', 'Europe/London', 'Europe/Paris', 'America/New_York',
@@ -84,10 +60,6 @@
     'app-launcher-widget', 'hardware-trend-widget', 'audio-mixer-widget', 'microphone-widget',
     'disk-io-widget', 'gateway-latency-widget'];
   const trendSources = ['cpu.usage', 'gpu.usage', 'ram.usage', 'disk.usage', 'cpu.temperature', 'gpu.temperature'];
-  for (const sample of previewData.hardware.history) {
-    for (const source of trendSources.slice(1))
-      sample.values[source] = previewData.hardware.values[source] + (sample.values['cpu.usage'] - 33) * .3;
-  }
   const screenshotKeys = [
     ['Win+Shift+S', '区域截图 · Win+Shift+S'],
     ['PrintScreen', '截屏键 · PrintScreen'],
@@ -98,8 +70,8 @@
   let original;
   let selected;
   const preview = node('div', 'widget-layout-preview');
-  preview.setAttribute('aria-label', '组件预览（硬件数字为示例）');
-  const previewAnchor = createFloatingPreview(preview, editor);
+  preview.setAttribute('aria-label', '组件预览');
+  const { anchor: previewAnchor, setViewport } = createFloatingPreview(preview, editor);
   const typographyFields = [];
   const typographyObserver = new ResizeObserver(() => {
     typographyFields.forEach(read => read());
@@ -107,8 +79,10 @@
   let layoutTools;
   let pixelTools;
   let resetLayout;
-  let previewClocks = [];
-  let previewMusic = [];
+  let previewTiles = [];
+  let readings = {};
+  let readingsPage;
+  let sampleJob;
   let replacing;
   let bundled = [];
   let pageLimit;
@@ -120,9 +94,39 @@
   const previewDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
   document.addEventListener('playback-cover', updateScene);
 
+  function updatePreviewTiles() {
+    const context = { ...readings, state, now: new Date() };
+    for (const tile of previewTiles) tile.update(context);
+  }
+
+  function refreshReadings() {
+    const page = draft && currentPage();
+    if (!page?.widgets.length || sampleJob?.page === page || document.hidden || !editor.getClientRects().length) return;
+    const refs = page.widgets.flatMap(widget => widget.manifest ? widgetV2.references(widget.manifest) : []);
+    const job = sampleJob = { page };
+    async function sample(key, url, timeout) {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+        if (!response.ok) return;
+        const value = await response.json();
+        if (sampleJob !== job || currentPage() !== page) return;
+        readings[key] = value;
+        updatePreviewTiles();
+        typographyFields.forEach(read => read());
+      } catch { /* Keep the last sample until the source responds. */ }
+    }
+    const jobs = [];
+    if (page.widgets.some(widget => widget.type === 'metric') || refs.some(key => key === 'gpu.name' || Object.hasOwn(metrics, key)))
+      jobs.push(sample('hardware', '/api/metrics', 4500));
+    if (refs.some(key => widgetV2.serverGroups.has(key.split('.')[0])))
+      jobs.push(sample('data', '/api/widget-data?page=' + encodeURIComponent(page.id), 20000));
+    Promise.all(jobs).then(() => { if (sampleJob === job) sampleJob = undefined; });
+  }
+
   function updateScene() {
-    if (!draft || !preview) return;
-    for (const tile of previewMusic) tile.update({ ...previewData, state: state ?? previewData.state });
+    if (!draft) return;
+    setViewport(state?.control?.viewport);
+    updatePreviewTiles();
     const page = currentPage();
     const scene = preview.querySelector('.layout-preview-scene');
     const appearance = state?.lyricAppearance;
@@ -333,16 +337,14 @@
     preview.style.setProperty('--preview-background', page.color);
     layoutTools.hidden = page.widgets.length === 0 || widgetPlacement.isClipboardPage(page);
     resetLayout.disabled = !widgetPlacement.isFree(page);
-    previewClocks = [];
-    previewMusic = [];
+    previewTiles = [];
+    if (readingsPage !== page.id) {
+      readingsPage = page.id;
+      readings = {};
+    }
     widgetLayoutEditor.render(preview, page, widget => {
       const tile = widget.manifest?.version === 2 ? widgetV2.make(widget) : make(widget);
-      tile.update(previewData);
-      if (widget.type === 'clock' || widget.manifest?.version === 2 &&
-        (widgetV2.references(widget.manifest).some(source => /^(time|date)(\.|$)/.test(source)) ||
-          widget.manifest.blocks?.some(block => block.kind === 'calendar' || block.kind === 'clock'))) previewClocks.push(tile);
-      if (widget.type === 'music' || widget.manifest?.blocks?.some(block => block.kind === 'seek'))
-        previewMusic.push(tile);
+      previewTiles.push(tile);
       return tile.element;
     }, () => {
       resetLayout.disabled = false;
@@ -355,6 +357,7 @@
     typographyObserver.observe(preview);
     for (const frame of preview.querySelectorAll('.widget-placed')) typographyObserver.observe(frame);
     typographyFields.forEach(read => read());
+    refreshReadings();
     document.dispatchEvent(new CustomEvent('page-flow-change', {
       detail: draft.pages.some(item => item.kind !== 'lyrics' && item.backgroundMode === 'album')
     }));
@@ -654,6 +657,7 @@
       ]);
       if (!response.ok) throw Error('无法读取界面。');
       const next = await response.json();
+      setViewport(next.viewport);
       draft = next.layout;
       pageLimit = next.maxPages;
       original = JSON.stringify(draft);
@@ -773,9 +777,7 @@
       status.textContent = '已复制提示词和规范，替换其中的用途后发给 AI。';
     } catch { status.textContent = '复制失败，可以下载 JSON 规范后交给 AI。'; }
   });
-  setInterval(() => {
-    const now = new Date();
-    for (const tile of previewClocks) tile.update({ ...previewData, now, state: state ?? previewData.state });
-  }, 1000);
+  setInterval(updatePreviewTiles, 1000);
+  setInterval(refreshReadings, 2000);
   load();
 })();

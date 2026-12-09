@@ -25,7 +25,11 @@
   background: transparent;
   box-shadow: 0 2px 6px #07091724;
   color: #f4f2fb;
-  font: inherit;
+  font-family: "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
   text-align: center;
 }
 .widget-medium { grid-column: span 2; }

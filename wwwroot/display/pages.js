@@ -279,7 +279,9 @@ const phonePages = (() => {
 
   async function refreshLayout() {
     try {
-      const response = await fetch('/api/pages', { signal: AbortSignal.timeout(3000) });
+      const { clientWidth: width, clientHeight: height } = main;
+      const size = !document.hidden && width >= height ? `?width=${width}&height=${height}` : '';
+      const response = await fetch('/api/pages' + size, { signal: AbortSignal.timeout(3000) });
       if (!response.ok) throw Error();
       const next = await response.json();
       const layoutChanged = next.layout.revision !== revision;

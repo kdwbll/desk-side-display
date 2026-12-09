@@ -40,6 +40,7 @@ using var adbDownload = new HttpClient(new HttpClientHandler { AllowAutoRedirect
 var androidTools = new AndroidTools(project, installRoot, adbDownload);
 var lanDisplay = new LanDisplay(data);
 var shortcutCapability = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+DisplayViewport? lastViewport = null;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -253,6 +254,7 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
         },
         availablePresets,
         usb = phone.Status,
+        viewport = Volatile.Read(ref lastViewport),
         wireless = new { paired = usb.WirelessPaired, phone.Transport },
         lanDisplay = true,
         iphoneEdition,
@@ -304,13 +306,20 @@ app.MapGet("/api/state", (HttpContext context, MusicPlayers player, PanelSetting
 
 app.MapGet("/api/pages", (HttpContext context, DisplayPages pages, UsbBridge usb, WidgetSources sources) =>
 {
+    var port = context.Connection.LocalPort;
+    var isControl = port == controlPort;
+    if ((port == LanDisplay.Port || port == displayPort && usb.Status == "ready") &&
+        int.TryParse(context.Request.Query["width"], out var width) && int.TryParse(context.Request.Query["height"], out var height) &&
+        width is >= 240 and <= 4096 && height is >= 120 and <= 2160 && width >= height)
+        Volatile.Write(ref lastViewport, new DisplayViewport(width, height));
     var layout = pages.Read();
     var actionsEnabled = context.Connection.LocalPort != LanDisplay.Port && sources.Read().Actions;
     var capability = context.Connection.LocalPort == displayPort && (layout.ShortcutsEnabled || actionsEnabled) && usb.Status == "ready"
         ? shortcutCapability : null;
-    var clientLayout = context.Connection.LocalPort == controlPort ? layout : layout with { WidgetLibrary = null };
+    var clientLayout = isControl ? layout : layout with { WidgetLibrary = null };
+    var viewport = isControl ? Volatile.Read(ref lastViewport) : null;
     return Results.Ok(new { layout = clientLayout, maxPages = DisplayPages.MaxPages, shortcutCapability = capability,
-        actionsEnabled, sourcesRevision = sources.Revision });
+        actionsEnabled, sourcesRevision = sources.Revision, viewport });
 });
 
 app.MapPost("/api/pages", (DisplayLayout proposed, DisplayPages pages) =>
@@ -354,7 +363,8 @@ app.MapGet("/api/widget-data", async (string page, HttpContext context, DisplayP
     UsbBridge usb, CancellationToken token) =>
 {
     var lan = context.Connection.LocalPort == LanDisplay.Port;
-    if (!lan && (context.Connection.LocalPort != displayPort || usb.Status != "ready"))
+    if (!lan && context.Connection.LocalPort != controlPort &&
+        (context.Connection.LocalPort != displayPort || usb.Status != "ready"))
         return Results.StatusCode(403);
     var displayPage = pages.Read().Pages.FirstOrDefault(item => item.Id == page);
     return displayPage == null ? Results.NotFound() : Results.Ok(await sources.Sample(displayPage, token, lan));
@@ -637,6 +647,7 @@ static IResult Error(string message, int code = 400) =>
     Results.Text(message, "text/plain; charset=utf-8", statusCode: code);
 
 sealed record MusicSourceRequest(string Source);
+sealed record DisplayViewport(int Width, int Height);
 sealed record WirelessPairRequest(string Address, string Code);
 sealed record WirelessConnectRequest(string Address);
 sealed record LanSettingsRequest(string? Address);

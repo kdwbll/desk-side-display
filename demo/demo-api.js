@@ -152,7 +152,7 @@ export async function createDemo(notify) {
       lyricOffsetMs: offsets.get(calibrationKey) ?? defaultOffset,
       lyricTimingPoints: points.get(calibrationKey) ?? [],
       control: view === 'control' ? {
-        preferences: { mode: selected, idle, musicSource }, availablePresets, usb: 'ready',
+        preferences: { mode: selected, idle, musicSource }, availablePresets, usb: 'ready', viewport,
         musicSources: Object.entries(players).map(([id, item]) => ({ id, connected: true, playing: item.playing })),
         status: source ? 'ready' : 'choose-source', lyricsStatus: source ? 'local' : 'waiting',
         defaultLyricOffsetMs: defaultOffset, lyricDefaults, lyricOffsetOverride: offsets.has(calibrationKey), ...capabilities
@@ -262,6 +262,7 @@ export async function createDemo(notify) {
     return json(appearanceState());
   }
 
+  let viewport;
   async function request(input, options, view) {
     const url = new URL(input, location.href);
     const path = url.pathname;
@@ -269,7 +270,12 @@ export async function createDemo(notify) {
     if (options?.method !== 'POST') {
       switch (path) {
         case '/api/state': return json(state(view));
-        case '/api/pages': return json({ layout, maxPages: 10, shortcutCapability: 'browser-demo', actionsEnabled: sources.actions, sourcesRevision });
+        case '/api/pages': {
+          const width = Number(url.searchParams.get('width'));
+          const height = Number(url.searchParams.get('height'));
+          if (view === 'display' && width >= height && height > 0) viewport = { width, height };
+          return json({ layout, maxPages: 10, shortcutCapability: 'browser-demo', actionsEnabled: sources.actions, sourcesRevision, viewport });
+        }
         case '/api/appearance': return json(appearanceState());
         case '/api/widget-sources': return json(sourceState());
         case '/api/widget-data': return json(widgetData());
