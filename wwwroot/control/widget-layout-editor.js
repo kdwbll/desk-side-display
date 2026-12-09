@@ -16,8 +16,7 @@ window.widgetLayoutEditor = (() => {
   });
 
   function measure(frame, dimensions, replaceInputs = false) {
-    const { width, height } = frame.getBoundingClientRect();
-    const pixels = [Math.round(width), Math.round(height)];
+    const pixels = [frame.offsetWidth, frame.offsetHeight];
     dimensions.textContent = pixels.join(' × ') + ' px';
     if (sizeControls.stage !== frame.parentElement) return;
     if (replaceInputs) sizeControls.edited.clear();
@@ -168,16 +167,11 @@ window.widgetLayoutEditor = (() => {
       if (index < 0) return;
       const rect = rects[index];
       const frame = frames[index];
-      const { width, height } = stage.getBoundingClientRect();
-      const style = getComputedStyle(stage);
-      const area = [width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth),
-        height - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth)];
-      const current = frame.getBoundingClientRect();
-      const sizes = ['width', 'height'];
+      const area = [stage.clientWidth, stage.clientHeight];
+      const current = [frame.offsetWidth, frame.offsetHeight];
       const [dx, dy] = requested.map((pixels, i) => {
-        const size = sizes[i];
-        if (pixels === Math.round(current[size])) return 0;
-        return Math.round(Math.min(1, pixels / area[i]) * 1000) - rect[size];
+        if (pixels === current[i]) return 0;
+        return Math.round(Math.min(1, pixels / area[i]) * 1000) - rect[i === 0 ? 'width' : 'height'];
       });
       const obstacles = rects.filter((_, i) => i !== index);
       const shrunk = widgetPlacement.adjust(rect, Math.min(0, dx), Math.min(0, dy), 'se', obstacles);
@@ -220,9 +214,10 @@ window.widgetLayoutEditor = (() => {
         frame.focus({ preventScroll: true });
         select(stage, widget.id);
         frame.setPointerCapture(event.pointerId);
+        const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
         drag = {
           pointer: event.pointerId, originX: event.clientX, originY: event.clientY, x: 0, y: 0,
-          width: stage.clientWidth, height: stage.clientHeight,
+          width: stage.clientWidth * scale, height: stage.clientHeight * scale,
           rect: rects[index], edge: event.target.dataset.edge ?? '', obstacles: obstacles(), blocked: [false, false]
         };
       });

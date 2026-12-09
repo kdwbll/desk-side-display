@@ -97,7 +97,13 @@
   let draft;
   let original;
   let selected;
-  let preview;
+  const preview = node('div', 'widget-layout-preview');
+  preview.setAttribute('aria-label', '组件预览（硬件数字为示例）');
+  const previewAnchor = createFloatingPreview(preview, editor);
+  const typographyFields = [];
+  const typographyObserver = new ResizeObserver(() => {
+    typographyFields.forEach(read => read());
+  });
   let layoutTools;
   let pixelTools;
   let resetLayout;
@@ -204,16 +210,29 @@
   function editTypography(parent, widget) {
     const group = node('fieldset', 'widget-typography-fields');
     group.append(node('legend', '', '文字外观'));
-    const labels = [['title', '标题'], ['body', '正文／读数'], ['detail', '辅助文字']];
-    for (const [role, label] of labels) {
+    const labels = [
+      ['title', '标题', '.widget-label, .widget-music-title, .widget-seek-title, .weather-place, .widget-calendar caption'],
+      ['body', '正文／读数', '.widget-value, .widget-v2-value, .widget-emoji-value, .widget-keycaps kbd, ' +
+        '.widget-control-app-name, .widget-control-reading:not(.widget-seek-details *, .widget-mixer-channel *), ' +
+        '.widget-v2-history-content, .widget-v2-files li, .widget-v2-button, .widget-timer time, .widget-calendar td, .weather-temperature'],
+      ['detail', '辅助文字', '.widget-detail, .widget-v2-label, .widget-reading-unit, .widget-key-join, ' +
+        '.widget-seek-details .widget-control-reading, .widget-mixer-channel .widget-control-reading, ' +
+        '.widget-v2-history-time, .widget-v2-empty, .widget-v2-credit, .widget-mixer-empty, ' +
+        '.widget-quick-presets .widget-timer-button, .widget-focus-phase, .widget-laps li, .widget-calendar th, ' +
+        '.weather-condition, .weather-stat, .weather-credit, .widget-card-image-empty']
+    ];
+    const previewTile = () => preview.querySelector('[data-widget-id="' + CSS.escape(widget.id) + '"] > .widget')
+      ?? preview.querySelector('.clipboard-page-card');
+    const measurements = [];
+    for (const [role, label, selector] of labels) {
       const row = node('div', 'widget-typography-row');
       const sizeLabel = node('label', '', label + '字号（px）');
       const size = node('input');
       size.type = 'number';
       size.min = 6;
       size.max = 160;
-      size.step = 1;
-      size.placeholder = '自动';
+      size.step = 'any';
+      size.placeholder = '—';
       size.value = widget.typography?.[role]?.size ?? '';
       sizeLabel.append(size);
 
@@ -222,8 +241,8 @@
       color.type = 'color';
       color.value = widget.typography?.[role]?.color ?? '#ffffff';
       const reset = button('自动', () => {
-        size.value = '';
         apply({});
+        readSize(previewTile());
       });
       reset.setAttribute('aria-label', '重置' + label + '字号和颜色');
       colorLabel.append(color);
@@ -235,24 +254,40 @@
         color.value = widget.typography?.[role]?.color ?? '#ffffff';
       };
       sync();
+      function readSize(tile) {
+        const target = [...(tile?.querySelectorAll(selector) ?? [])].find(part => part.getClientRects().length);
+        const pixels = target ? parseFloat(getComputedStyle(target).fontSize) : NaN;
+        size.value = widget.typography?.[role]?.size ?? (Number.isFinite(pixels) ? Number(pixels.toFixed(2)) : '');
+      }
+      measurements.push(tile => { if (document.activeElement !== size) readSize(tile); });
       function apply(style) {
         const next = { ...widget.typography };
         if (style.size != null || style.color != null) next[role] = style;
         else delete next[role];
         if (Object.keys(next).length) widget.typography = next;
         else delete widget.typography;
-        const frame = preview.querySelector('[data-widget-id="' + CSS.escape(widget.id) + '"]');
-        const tile = frame?.querySelector(':scope > .widget') ?? preview.querySelector('.clipboard-page-card');
+        const tile = previewTile();
         if (tile) styleWidget(tile, widget);
         sync();
+        measurements.forEach(measure => measure(tile));
         save.disabled = !dirty();
       }
       size.addEventListener('input', () => {
-        if (size.validity.valid) apply({ ...widget.typography?.[role], size: size.value === '' ? null : size.valueAsNumber });
+        const pixels = size.valueAsNumber;
+        if (size.validity.valid && (size.value === '' || Number.isInteger(pixels)))
+          apply({ ...widget.typography?.[role], size: size.value === '' ? null : pixels });
       });
-      size.addEventListener('change', () => { if (!size.validity.valid) size.value = widget.typography?.[role]?.size ?? ''; });
+      size.addEventListener('blur', () => readSize(previewTile()));
       color.addEventListener('input', () => apply({ ...widget.typography?.[role], color: color.value }));
     }
+    const box = parent.closest('details');
+    const update = () => {
+      if (!box.open) return;
+      const tile = previewTile();
+      measurements.forEach(measure => measure(tile));
+    };
+    box.addEventListener('toggle', update);
+    typographyFields.push(update);
     parent.append(group);
   }
 
@@ -316,6 +351,10 @@
     preview.prepend(backdrop);
     setWidgetGlass(preview, draft.glassStyle);
     updateScene();
+    typographyObserver.disconnect();
+    typographyObserver.observe(preview);
+    for (const frame of preview.querySelectorAll('.widget-placed')) typographyObserver.observe(frame);
+    typographyFields.forEach(read => read());
     document.dispatchEvent(new CustomEvent('page-flow-change', {
       detail: draft.pages.some(item => item.kind !== 'lyrics' && item.backgroundMode === 'album')
     }));
@@ -391,8 +430,7 @@
     });
     add.disabled = type.disabled = page.widgets.length >= 8;
     toolbar.append(type, add, node('span', 'detail', page.widgets.length + ' / 8'));
-    preview = node('div', 'widget-layout-preview');
-    preview.setAttribute('aria-label', '组件预览（硬件数字为示例）');
+    typographyFields.length = 0;
     layoutTools = node('div', 'actions widget-layout-tools');
     pixelTools = node('div', 'layout-pixel-tools');
     resetLayout = button('恢复自动布局', () => {
@@ -403,7 +441,7 @@
     const gestures = node('span', 'detail', '拖动移动 · 拉边框缩放 · 按 ');
     gestures.append(node('kbd', '', 'Alt'), ' 暂停吸附');
     layoutTools.append(gestures, resetLayout);
-    detail.replaceChildren(node('h3', '', '横屏预览'), preview, layoutTools, pixelTools, props, toolbar,
+    detail.replaceChildren(node('h3', '', '横屏预览'), previewAnchor, layoutTools, pixelTools, props, toolbar,
       ...page.widgets.map(widget => editWidget(page, widget)));
     if (page.widgets.length === 1) detail.querySelector('.page-widget-editor').open = true;
     refreshPreview();
@@ -424,6 +462,7 @@
     const summary = node('summary', '', description());
     summary.addEventListener('click', () => widgetLayoutEditor.select(preview, widget.id));
     const fields = node('div', 'widget-fields');
+    box.append(summary, fields);
     field(fields, '名称', widget.name, value => {
       widget.name = value;
       summary.textContent = description();
@@ -559,7 +598,7 @@
       $('widget-import-cancel').hidden = false;
       $('widget-manifest').focus();
     }));
-    box.append(summary, fields, button('移除组件', () => {
+    box.append(button('移除组件', () => {
       page.widgets = page.widgets.filter(item => item.id !== widget.id);
       render();
     }));

@@ -44,10 +44,11 @@
 .widget-typography-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .widget-typography-row input[type=number] { width: 7em; }
 .page-widget-editor button { margin-top: 8px; }
+.preview-anchor { aspect-ratio: 20 / 9; margin-block: 8px; }
+.preview-grip, .preview-edge { display: none; }
 #page-detail .widget-layout-preview {
   position: relative;
   aspect-ratio: 20 / 9;
-  margin-block: 8px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -56,6 +57,49 @@
   font-size: 14px;
   container-type: size;
 }
+.preview-detached .preview-window {
+  position: fixed;
+  z-index: 10;
+  padding: 8px;
+  border-radius: 14px;
+  outline: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 8px 28px #0004;
+}
+.preview-detached .preview-screen {
+  position: relative;
+  width: var(--preview-window-width);
+  height: var(--preview-window-height);
+  overflow: clip;
+  border-radius: 9px;
+}
+#page-detail .preview-detached .widget-layout-preview {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--preview-source-width);
+  transform-origin: top left;
+  transform: scale(var(--preview-scale));
+}
+.preview-detached .preview-grip {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  color: var(--quiet);
+  font-size: 12px;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.preview-detached .preview-edge { display: block; position: absolute; touch-action: none; }
+.preview-edge-n, .preview-edge-s { left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+.preview-edge-w, .preview-edge-e { top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+.preview-edge-n, .preview-edge-nw, .preview-edge-ne { top: 0; }
+.preview-edge-s, .preview-edge-sw, .preview-edge-se { bottom: 0; }
+.preview-edge-w, .preview-edge-nw, .preview-edge-sw { left: 0; }
+.preview-edge-e, .preview-edge-ne, .preview-edge-se { right: 0; }
+.preview-edge-nw, .preview-edge-ne, .preview-edge-sw, .preview-edge-se { width: 12px; height: 12px; }
+.preview-edge-nw, .preview-edge-se { cursor: nwse-resize; }
+.preview-edge-ne, .preview-edge-sw { cursor: nesw-resize; }
 .widget-layout-tools { justify-content: space-between; gap: 5px 10px; }
 .widget-layout-tools[hidden], #page-detail .widget-layout-preview[hidden] { display: none; }
 .widget-layout-tools button { min-height: 32px; }
