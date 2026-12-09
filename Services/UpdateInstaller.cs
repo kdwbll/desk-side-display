@@ -106,14 +106,17 @@ static class UpdateInstaller
 
     private static async Task WaitAndCleanAsync(int helperPid, string staging)
     {
-        using var helper = FindProcess(helperPid);
-        if (helper is not null)
+        using (var helper = FindProcess(helperPid))
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-            try { await helper.WaitForExitAsync(timeout.Token); }
-            catch (OperationCanceledException) { return; }
+            if (helper is not null)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+                try { await helper.WaitForExitAsync(timeout.Token); }
+                catch (OperationCanceledException) { return; }
+                catch (InvalidOperationException) { }
+            }
         }
-        Clean(staging);
+        for (var attempt = 0; attempt < 16 && !Clean(staging); attempt++) await Task.Delay(250);
     }
 
     private static string ReadyName(Guid stamp) => @"Local\DeskSideDisplay-Update-" + stamp.ToString("N");
@@ -149,13 +152,15 @@ static class UpdateInstaller
         return Process.Start(start) ?? throw new IOException("The executable could not be started.");
     }
 
-    public static void Clean(string staging)
+    public static bool Clean(string staging)
     {
+        if (!Directory.Exists(staging)) return true;
         try
         {
             foreach (var name in new[] { PayloadName, HelperName, BackupName }) File.Delete(Path.Combine(staging, name));
             Directory.Delete(staging);
+            return true;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
     }
 }
