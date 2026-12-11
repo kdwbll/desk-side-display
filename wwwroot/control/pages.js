@@ -510,6 +510,10 @@
         entries: [['', '无'], ...Object.entries(metrics).map(([id, info]) => [id, info[0]])]
       });
     }
+    const controls = widget.manifest?.blocks?.filter(block => ['volume', 'microphone', 'mixer', 'seek'].includes(block.kind)) ?? [];
+    controls.forEach((block, index) => field(fields, '调节方式' + (controls.length > 1 ? ' ' + (index + 1) : ''),
+      block.controlStyle ?? 'horizontal', value => { block.controlStyle = value; },
+      { entries: [['horizontal', '横向滑块'], ['vertical', '竖向滑块'], ['dial', '圆形旋钮']] }));
     const weatherBlocks = widget.manifest?.blocks?.filter(block => block.kind === 'weather') ?? [];
     weatherBlocks.forEach((weather, index) => {
       const suffix = weatherBlocks.length > 1 ? ' ' + (index + 1) : '';

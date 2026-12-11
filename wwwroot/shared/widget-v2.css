@@ -81,42 +81,176 @@
 .widget-seek-details .widget-control-reading { font-size: .83em; color: var(--card-secondary); }
 .widget-control-reading { font-size: 1.2em; font-weight: 650; font-variant-numeric: tabular-nums; }
 .widget-control-row { display: flex; align-items: center; gap: .4em; }
-.widget-control-slider {
-  appearance: none;
-  -webkit-appearance: none;
+.widget-range {
+  position: relative;
+  display: grid;
+  align-items: center;
   flex: 1;
   min-width: 0;
-  height: clamp(20px, 1.25em, 36px);
+  height: clamp(24px, 1.8em, 42px);
+  --range-height: clamp(6px, .52em, 12px);
+  --range-thumb: clamp(10px, .96em, 20px);
+  --range-ink: color-mix(in srgb, var(--widget-line) 80%, white);
+}
+.widget-range-track {
+  position: relative;
+  display: block;
+  height: var(--range-height);
+  margin-inline: calc(var(--range-thumb) / 2);
+  background: linear-gradient(to right, var(--range-ink) var(--range-fill, 0%), #ffffff27 0);
+  border-radius: 100px;
+  box-shadow: inset 0 1px 1px #03091438;
+  pointer-events: none;
+}
+.widget-range-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--range-fill, 0%);
+  width: var(--range-thumb);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid #fff8;
+  border-radius: 50%;
+  background: var(--range-ink);
+  box-shadow: 0 1px 5px #03091460;
+}
+.widget-control-slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
   margin: 0;
-  background: transparent;
+  opacity: 0;
+  cursor: ew-resize;
   touch-action: none;
 }
-.widget-control-slider::-webkit-slider-runnable-track {
-  height: .28em;
-  border-radius: 1em;
-  background: linear-gradient(to right, var(--widget-line) var(--widget-progress, 0%), #ffffff30 0);
+.widget-range:has(.widget-control-slider:focus-visible) {
+  outline: 2px solid var(--range-ink);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
-.widget-control-slider::-moz-range-track {
-  height: .28em;
-  border-radius: 1em;
-  background: linear-gradient(to right, var(--widget-line) var(--widget-progress, 0%), #ffffff30 0);
+.widget-range:has(.widget-control-slider:disabled) { opacity: .65; }
+.widget-range:has(.widget-control-slider:disabled) .widget-control-slider { cursor: default; }
+.widget-range-vertical, .widget-range-dial {
+  flex: 0 0 auto;
+  width: min(100%, clamp(28px, 3.25em, 86px));
+  height: max(18px, min(34cqh, clamp(28px, 3.25em, 86px)));
 }
-.widget-control-slider::-webkit-slider-thumb {
-  appearance: none;
-  width: .7em;
-  height: .7em;
-  margin-top: -.21em;
+.widget-control-row:has(:is(.widget-range-vertical, .widget-range-dial)) { justify-content: center; }
+.widget-range-vertical { justify-items: center; }
+.widget-range-vertical .widget-control-slider { cursor: ns-resize; }
+.widget-range-vertical .widget-range-track {
+  width: var(--range-height);
+  height: calc(100% - var(--range-thumb));
+  margin: 0;
+  background: linear-gradient(to top, var(--range-ink) var(--range-fill, 0%), #ffffff27 0);
+}
+.widget-range-vertical .widget-range-thumb {
+  top: auto;
+  bottom: var(--range-fill, 0%);
+  left: 50%;
+  translate: -50% 50%;
+}
+.widget-range-dial { place-items: center; }
+.widget-range-dial .widget-control-slider { cursor: grab; }
+.widget-range-dial .widget-control-slider:active { cursor: grabbing; }
+.widget-range-dial .widget-range-track {
+  width: auto;
+  height: 95%;
+  max-width: 100%;
+  margin: 0;
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--widget-line);
+  background: transparent;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
 }
-.widget-control-slider::-moz-range-thumb {
-  width: .7em;
-  height: .7em;
-  border: 0;
-  border-radius: 50%;
-  background: var(--widget-line);
+.widget-range-dial .widget-range-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from 225deg, var(--range-ink) 0deg var(--range-angle, 0deg), #ffffff27 0deg 270deg, transparent 0);
+  mask: radial-gradient(circle closest-side, transparent 70%, black 74% 97%, transparent 100%);
 }
-.widget-control-slider:disabled { opacity: .55; }
+.widget-range-dial .widget-range-thumb {
+  top: auto;
+  left: auto;
+  width: 59%;
+  translate: none;
+  transform: rotate(calc(-135deg + var(--range-angle, 0deg)));
+  border-color: #ffffff30;
+  background: radial-gradient(circle at 36% 28%, #ffffff25, #0a122240);
+}
+.widget-range-dial .widget-range-thumb::after {
+  content: '';
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  translate: -50%;
+  width: 12%;
+  height: 27%;
+  border-radius: 100px;
+  background: var(--range-ink);
+}
+.widget-precision {
+  --precision-x: 50%;
+  --precision-y: 50%;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--widget-line) 14%, #101827);
+  box-shadow: inset 0 0 0 1px #dbeaff42;
+  color: #f5f7ff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 170ms ease;
+}
+.widget-precision.is-open { opacity: 1; }
+.widget-precision-ruler {
+  position: absolute;
+  top: var(--precision-y);
+  right: 0;
+  left: 0;
+  translate: 0 -50%;
+  height: clamp(16px, 36cqh, 54px);
+  scale: 1 .42;
+  transition: scale 170ms cubic-bezier(.18, .76, .25, 1);
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--widget-line) 32%, transparent) var(--precision-x), transparent 0),
+    repeating-linear-gradient(to right, #ffffff34 0 1px, transparent 1px 9px) var(--precision-ticks, 0px) center / auto 68% repeat-x,
+    linear-gradient(#ffffff13, #ffffff13);
+}
+.widget-precision.is-open .widget-precision-ruler { scale: 1 1; }
+.widget-precision-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--precision-x);
+  width: 3px;
+  translate: -50%;
+  border-radius: 4px;
+  background: #f5f7ff;
+}
+.widget-precision-reading {
+  position: absolute;
+  top: clamp(.9em, calc(var(--precision-y) + var(--precision-label-offset, -1) * clamp(12px, 24cqh, 34px)), calc(100% - .9em));
+  left: clamp(1.85em, var(--precision-x), calc(100% - 1.85em));
+  translate: -50% -50%;
+  padding: .06em .35em;
+  border-radius: .45em;
+  background: #101827;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .widget-precision, .widget-precision-ruler { transition: none; }
+}
 .widget-control-mute {
   position: relative;
   display: grid;

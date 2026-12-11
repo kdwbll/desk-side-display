@@ -32,7 +32,8 @@ sealed record WidgetBlock(string Kind, string? Source = null, string? Text = nul
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Transparency = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DurationSeconds = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? PresetSeconds = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetFocus? Focus = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetFocus? Focus = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ControlStyle = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 sealed record WidgetFocus(
     int? WorkSeconds = null, int? RestSeconds = null, int? LongRestSeconds = null, int? LongRestEvery = null);
@@ -198,6 +199,8 @@ static class WidgetProtocol
             (block.FileDisplay != null && (block.Kind != "files" || block.FileDisplay is not ("icon" or "preview"))) ||
             (block.Shape != null && (block.Kind != "weather" || block.Shape is not ("card" or "round" or "capsule" or "square"))) ||
             (block.Transparency != null && (block.Kind != "weather" || block.Transparency is < 0 or > 100)) ||
+            (block.ControlStyle != null && (block.Kind is not ("volume" or "microphone" or "mixer" or "seek") ||
+                block.ControlStyle is not ("horizontal" or "vertical" or "dial"))) ||
             (block.DurationSeconds != null && (block.Kind != "timer" || block.DurationSeconds is < 1 or > 86400)) ||
             (block.PresetSeconds is { } presets && (block.Kind != "timer" || presets.Length is < 1 or > 12 ||
                 presets.Distinct().Count() != presets.Length || presets.Any(seconds => seconds is < 1 or > 86400))) ||

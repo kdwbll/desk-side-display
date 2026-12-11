@@ -4,7 +4,7 @@ window.deskWidgetControls = (() => {
   const { node } = deskWidgets;
   const volumeIcon = new URL('./icons/volume.png', document.currentScript.src).href;
 
-  function slider(kind, execute, applicationName) {
+  function slider(kind, execute, style, applicationName) {
     const volume = kind !== 'seek';
     const microphone = kind === 'microphone';
     const channelName = applicationName ?? (microphone ? '麦克风' : '系统音量');
@@ -14,12 +14,9 @@ window.deskWidgetControls = (() => {
     const cover = volume ? null : deskWidgets.artwork();
     const title = cover ? node('span', 'widget-seek-title') : null;
     const row = node('div', 'widget-control-row');
-    const input = node('input', 'widget-control-slider');
+    const label = volume ? (applicationName ? applicationName + ' 音量' : channelName) : '播放进度';
+    const range = createWidgetRange(style, label, volume ? 1 : 1000, change);
     const mute = volume ? node('button', 'widget-control-mute') : null;
-    input.type = 'range';
-    input.min = 0;
-    input.max = volume ? 100 : 1;
-    input.setAttribute('aria-label', volume ? (applicationName ? applicationName + ' 音量' : channelName) : '播放进度');
     if (cover) {
       const details = node('div', 'widget-seek-details');
       details.append(title, output);
@@ -45,11 +42,14 @@ window.deskWidgetControls = (() => {
       }
       row.append(mute);
     }
-    row.append(input);
+    row.append(range.element);
     let model;
-    let dragging;
+    let queued;
     let pending = false;
+    let lastSent = -Infinity;
+    let scheduled;
     let refreshUntil = 0;
+    let shown;
 
     function mmss(milliseconds) {
       const seconds = Math.floor(milliseconds / 1000);
@@ -57,10 +57,12 @@ window.deskWidgetControls = (() => {
     }
 
     function paint(value, max, durationKnown = true) {
-      input.style.setProperty('--widget-progress', (value / max) * 100 + '%');
-      const text = volume ? Math.round(value) + '%' : durationKnown ? mmss(value) + ' / ' + mmss(max) : '—';
-      output.textContent = text;
-      input.setAttribute('aria-valuetext', text);
+      const known = Number.isFinite(value);
+      const text = !known ? '—' : volume ? Math.round(value) + '%' : durationKnown ? mmss(value) + ' / ' + mmss(max) : mmss(value);
+      const precise = volume || !known ? text : mmss(value) + '.' + Math.floor(value % 1000 / 100);
+      if (output.textContent !== text) output.textContent = text;
+      shown = known && durationKnown ? Math.min(max, Math.max(0, Math.round(value))) : 0;
+      range.paint(shown, max, text, precise);
     }
 
     function canControl(current = model) {
@@ -70,49 +72,54 @@ window.deskWidgetControls = (() => {
     function sync() {
       if (!model) return;
       const { value, max, muted } = model;
-      input.disabled = !canControl() || !Number.isFinite(value);
+      range.input.disabled = !canControl() || !Number.isFinite(value) || model.durationKnown === false;
+      if (range.input.disabled) range.finish();
       if (mute) {
         mute.disabled = !canControl() || typeof muted !== 'boolean' || pending;
         mute.setAttribute('aria-pressed', String(Boolean(muted)));
       }
-      if (dragging || pending || performance.now() < refreshUntil) return;
-      input.max = max;
-      input.value = Number.isFinite(value) && model.durationKnown !== false ? Math.min(max, Math.max(0, Math.round(value))) : 0;
-      paint(input.valueAsNumber, max, model.durationKnown);
-      if (!Number.isFinite(value) || (!volume && !model.durationKnown)) {
-        output.textContent = !volume && Number.isFinite(value) ? mmss(value) : '—';
-        input.setAttribute('aria-valuetext', output.textContent);
-      }
+      if (!range.input.disabled && (range.dragging || pending || queued || performance.now() < refreshUntil)) return;
+      paint(value, max, model.durationKnown);
     }
 
     async function send(parameters) {
-      if (pending) return;
+      const sentFor = model.itemId;
       pending = true;
       try {
-        if (await execute(parameters)) refreshUntil = performance.now() + 500;
+        if (await execute(parameters) && sentFor === model.itemId) refreshUntil = performance.now() + 500;
       } finally {
         pending = false;
+        flush();
         sync();
       }
     }
 
-    input.addEventListener('pointerdown', () => { dragging = model; });
-    input.addEventListener('pointerup', () => {
-      // Native change can arrive after pointerup.
-      setTimeout(() => { dragging = undefined; sync(); }, 0);
-    });
-    input.addEventListener('pointercancel', () => { dragging = undefined; sync(); });
-    input.addEventListener('input', () => paint(input.valueAsNumber, Number(input.max)));
-    input.addEventListener('change', () => {
-      const current = dragging ?? model;
-      dragging = undefined;
-      if (!canControl(current) || !canControl() || current.itemId !== model.itemId) return sync();
-      const value = input.valueAsNumber;
-      if (volume) void send({ percent: value });
-      else void send({ positionMs: value, itemId: current.itemId });
-    });
+    function flush() {
+      if (pending || !queued || scheduled !== undefined) return;
+      if (!element.isConnected || !canControl() || queued.itemId !== model.itemId) {
+        queued = undefined;
+        return;
+      }
+      const wait = lastSent + (volume ? 110 : 190) - performance.now();
+      if (wait > 0) {
+        scheduled = setTimeout(() => { scheduled = undefined; flush(); }, wait);
+        return;
+      }
+      const { value, itemId } = queued;
+      queued = undefined;
+      lastSent = performance.now();
+      void send(volume ? { percent: value } : { positionMs: value, itemId });
+    }
+
+    function change(value) {
+      if (range.input.disabled || value === shown) return;
+      paint(value, model.max);
+      queued = { value, itemId: model.itemId };
+      flush();
+    }
+
     mute?.addEventListener('click', () => {
-      if (canControl() && typeof model.muted === 'boolean') void send({ muted: !model.muted });
+      if (!pending && canControl() && typeof model.muted === 'boolean') void send({ muted: !model.muted });
     });
     return { element, update({ data, state, application }) {
       const media = state?.media;
@@ -128,13 +135,17 @@ window.deskWidgetControls = (() => {
             muted: application?.muted ?? data?.[channel + '.muted'], max: 100, enabled: true }
         : { value: media?.positionMs, max: Math.max(1, Math.floor(media?.durationMs ?? 0)),
             durationKnown: media?.durationMs > 0, itemId: media?.id, enabled: media?.canSeek && media?.id };
-      if (model?.itemId !== next.itemId) refreshUntil = 0;
+      if (model?.itemId !== next.itemId) {
+        queued = undefined;
+        range.finish();
+        refreshUntil = 0;
+      }
       model = next;
       sync();
     } };
   }
 
-  function mixer(execute) {
+  function mixer(execute, style) {
     const element = node('div', 'widget-mixer');
     const list = node('ul', 'widget-mixer-list');
     const empty = node('span', 'widget-mixer-empty', '暂无应用音频');
@@ -154,7 +165,7 @@ window.deskWidgetControls = (() => {
         const scroll = list.scrollTop;
         applications.forEach((app, index) => {
           if (!controls.has(app.id)) {
-            const control = slider('application', execute && (parameters => execute({ ...parameters, appId: app.id })), app.name);
+            const control = slider('application', execute && (parameters => execute({ ...parameters, appId: app.id })), style, app.name);
             const item = node('li', 'widget-mixer-channel');
             item.append(control.element);
             controls.set(app.id, { item, control });

@@ -46,7 +46,9 @@ function manifestValid(manifest) {
   return manifest.blocks === undefined || (Array.isArray(manifest.blocks) && manifest.blocks.length <= 16 &&
     manifest.blocks.every(block => block && typeof block.kind === 'string' &&
       (block.transparency == null || (block.kind === 'weather' && Number.isInteger(block.transparency) &&
-        block.transparency >= 0 && block.transparency <= 100))));
+        block.transparency >= 0 && block.transparency <= 100)) &&
+      (block.controlStyle == null || (['volume', 'microphone', 'mixer', 'seek'].includes(block.kind) &&
+        ['horizontal', 'vertical', 'dial'].includes(block.controlStyle)))));
 }
 
 function saveImage(form, types) {

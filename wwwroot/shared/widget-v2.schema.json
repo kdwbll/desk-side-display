@@ -419,6 +419,10 @@
       "else": { "not": { "required": ["transparency"] } },
       "allOf": [
         {
+          "if": { "properties": { "kind": { "enum": ["volume", "microphone", "mixer", "seek"] } }, "required": ["kind"] },
+          "else": { "not": { "required": ["controlStyle"] } }
+        },
+        {
           "if": { "properties": { "kind": { "const": "timer" } }, "required": ["kind"] },
           "else": { "not": { "anyOf": [{ "required": ["durationSeconds"] }, { "required": ["presetSeconds"] }] } }
         },
@@ -578,6 +582,11 @@
           "maximum": 100,
           "default": 30,
           "description": "天气背景透光度。0 为实色，100 为透明。"
+        },
+        "controlStyle": {
+          "enum": ["horizontal", "vertical", "dial"],
+          "default": "horizontal",
+          "description": "音量、麦克风、混音器或播放进度的调节样式。"
         },
         "durationSeconds": {
           "type": "integer",

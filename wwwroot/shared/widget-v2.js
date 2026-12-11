@@ -199,12 +199,12 @@ window.widgetV2 = (() => {
     }
 
     if (['volume', 'microphone', 'seek'].includes(block.kind)) {
-      const control = deskWidgetControls.slider(block.kind, execute && (parameters => execute('button-' + index, parameters)));
+      const control = deskWidgetControls.slider(block.kind, execute && (parameters => execute('button-' + index, parameters)), block.controlStyle);
       box.append(control.element);
       return { box, update(context) { updateLabel(context); control.update(context); } };
     }
     if (block.kind === 'mixer') {
-      const control = deskWidgetControls.mixer(execute && (parameters => execute('button-' + index, parameters)));
+      const control = deskWidgetControls.mixer(execute && (parameters => execute('button-' + index, parameters)), block.controlStyle);
       box.append(control.element);
       return { box, update(context) { updateLabel(context); control.update(context.data); } };
     }
