@@ -30,7 +30,7 @@
   pointer-events: none;
   content: '';
 }
-[data-continuous-corners].widget-v2:focus-within::after { background: var(--widget-line); }
+[data-continuous-corners].widget-v2:focus-within:not(:has(.widget-control-slider:focus))::after { background: var(--widget-line); }
 [data-continuous-corners].widget.high-contrast::after { background: var(--widget-line); }
 button[data-continuous-corners].widget:not(:disabled):active::after { background: var(--widget-accent); }
 @media (forced-colors: active) {

@@ -10,6 +10,9 @@ const phonePages = (() => {
   const heading = document.getElementById('dashboard-name');
   const empty = document.getElementById('dashboard-empty');
   const feedback = document.getElementById('shortcut-feedback');
+  const cardScroll = '.widget-mixer-list, .widget-v2-history-list, .clipboard-page-card .widget-v2-layout';
+  const scrollTimers = new WeakMap();
+  const restoredScroll = new WeakMap();
   const builtIn = (id, name) => ({ id, kind: id, name, widgets: [], color: '#171923' });
   let pages = [builtIn('lyrics', '歌词'), builtIn('hardware', '硬件监控')];
   let capability;
@@ -30,6 +33,17 @@ const phonePages = (() => {
   let feedbackTimer;
   let direction = 0;
   let motion;
+
+  main.addEventListener('scroll', event => {
+    const list = event.target;
+    if (!list.matches(`${cardScroll}, .widget-placed > .widget`) || list.scrollHeight <= list.clientHeight + 1) return;
+    const restored = restoredScroll.get(list);
+    restoredScroll.delete(list);
+    if (restored === list.scrollTop) return;
+    clearTimeout(scrollTimers.get(list));
+    list.classList.add('widget-scrolling');
+    scrollTimers.set(list, setTimeout(() => list.classList.remove('widget-scrolling'), 550));
+  }, { capture: true, passive: true });
 
   function show(mode, nextState) {
     const stateChanged = state !== nextState;
@@ -74,7 +88,7 @@ const phonePages = (() => {
   function mount(page) {
     if (mounted && pageViews.has(mounted.page)) {
       const scrollable = [grid, strip, ...mounted.tiles.flatMap(({element}) =>
-        [element, ...element.querySelectorAll('.widget-v2-history-list')])];
+        [element, ...element.querySelectorAll(cardScroll)])];
       mounted.scroll = scrollable.filter(element => element.scrollTop).map(element => [element, element.scrollTop]);
       mounted.weatherMotion = mounted.tiles.flatMap(({element}) =>
         [...element.querySelectorAll('.widget-weather')].flatMap(card =>
@@ -114,7 +128,10 @@ const phonePages = (() => {
     updateTiles();
     if (view.scroll?.length || view.weatherMotion?.length) requestAnimationFrame(() => {
       if (view !== mounted) return;
-      for (const [element, top] of view.scroll) element.scrollTop = top;
+      for (const [element, top] of view.scroll) {
+        element.scrollTop = top;
+        restoredScroll.set(element, element.scrollTop);
+      }
       for (const [element, name, time] of view.weatherMotion) {
         const animation = element.getAnimations().find(item => item.animationName === name);
         if (animation) animation.currentTime = time;
@@ -145,7 +162,7 @@ const phonePages = (() => {
   main.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick = false;
-    if (event.target.closest('input[type="range"]')) return;
+    if (event.target.closest('input[type="range"], .widget-range:has(.widget-control-slider:enabled)')) return;
     const button = event.pointerType === 'touch' ? event.target.closest('button') : null;
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY, button, origin: event.target,
       time: performance.now(), moved: false };

@@ -37,26 +37,26 @@ window.createWidgetRange = (style, label, step, change) => {
     reading.textContent = preciseText;
   }
 
-  function placeRuler(x, y) {
-    const rect = precision.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const position = clamp((x - rect.left) / rect.width) * 100;
-    const height = clamp((y - rect.top) / rect.height);
-    precision.style.setProperty('--precision-x', position + '%');
-    precision.style.setProperty('--precision-y', height * 100 + '%');
-    precision.style.setProperty('--precision-label-offset', height < .35 ? '1' : '-1');
-    precision.style.setProperty('--precision-ticks', (position * rect.width / 100 - gesture.value * gesture.travel) + 'px');
+  function placeRuler(x) {
+    const rect = ruler.getBoundingClientRect();
+    if (!rect.width) return;
+    const position = clamp((x - rect.left) / rect.width);
+    const card = precision.getBoundingClientRect();
+    precision.style.setProperty('--precision-x', position * 100 + '%');
+    precision.style.setProperty('--precision-label-x', clamp((x - card.left) / card.width) * 100 + '%');
+    precision.style.setProperty('--precision-ticks', (position * rect.width - gesture.value * gesture.travel) + 'px');
   }
 
   function expand() {
     const card = element.closest('.widget');
-    if (!gesture || !card) return;
+    if (!gesture || !card || gesture.mode === 'scroll') return;
     clearTimeout(removeOverlay);
+    precision.style.translate = '0 ' + card.scrollTop + 'px';
     card.append(precision);
-    gesture.precise = true;
+    gesture.mode = 'precision';
     // Keep both the current value and the pointer position when the ruler expands.
     gesture.travel = Math.max(200, card.getBoundingClientRect().width) * 2.4;
-    placeRuler(gesture.x, gesture.y);
+    placeRuler(gesture.x);
     precision.getBoundingClientRect();
     precision.classList.add('is-open');
   }
@@ -66,7 +66,7 @@ window.createWidgetRange = (style, label, step, change) => {
     const { pointer, hold } = gesture;
     gesture = undefined;
     clearTimeout(hold);
-    if (input.hasPointerCapture(pointer)) input.releasePointerCapture(pointer);
+    if (element.hasPointerCapture(pointer)) element.releasePointerCapture(pointer);
     precision.classList.remove('is-open');
     if (precision.isConnected) removeOverlay = setTimeout(() => precision.remove(), 190);
   }
@@ -75,40 +75,70 @@ window.createWidgetRange = (style, label, step, change) => {
     return vertical ? (rect.bottom - event.clientY) / rect.height : (event.clientX - rect.left) / rect.width;
   }
 
-  input.addEventListener('pointerdown', event => {
+  function scrollContainer() {
+    for (let candidate = element.parentElement; candidate; candidate = candidate.parentElement) {
+      if (candidate.scrollHeight > candidate.clientHeight + 1 &&
+          ['auto', 'scroll'].includes(getComputedStyle(candidate).overflowY)) return candidate;
+      if (candidate.classList.contains('widget')) break;
+    }
+    return null;
+  }
+
+  element.addEventListener('pointerdown', event => {
     if (input.disabled || gesture || !event.isPrimary || event.button !== 0) return;
-    event.preventDefault();
-    input.focus({ preventScroll: true });
-    input.setPointerCapture(event.pointerId);
     const rect = track.getBoundingClientRect();
     const value = input.valueAsNumber / Number(input.max);
     if (!rect.width || !rect.height) return;
+    event.preventDefault();
+    element.setPointerCapture(event.pointerId);
     const size = vertical ? rect.height : rect.width;
     const hit = dial ? value : clamp(absolutePosition(event, rect));
     const initial = Math.abs(hit - value) * size <= 10 ? value : hit;
-    gesture = { pointer: event.pointerId, x: event.clientX, y: event.clientY, value: initial,
+    const scroller = scrollContainer();
+    gesture = { pointer: event.pointerId, x: event.clientX, y: event.clientY, value: scroller ? value : initial,
+      mode: scroller ? 'undecided' : 'adjust', scroller, initial,
       travel: dial ? Math.max(100, size * 1.6) : size, hold: setTimeout(expand, 480) };
-    if (initial !== value) change(Math.round(initial * Number(input.max)));
+    if (!scroller && initial !== value) change(Math.round(initial * Number(input.max)));
   });
 
-  input.addEventListener('pointermove', event => {
+  element.addEventListener('pointermove', event => {
     if (event.pointerId !== gesture?.pointer || input.disabled) return;
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
-    if (!gesture.precise && Math.hypot(dx, dy) > 2) {
-      clearTimeout(gesture.hold);
-      gesture.hold = setTimeout(expand, 480);
+    if (gesture.mode === 'undecided') {
+      if (Math.hypot(dx, dy) < 7) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        gesture.mode = 'scroll';
+        clearTimeout(gesture.hold);
+      } else {
+        gesture.mode = 'adjust';
+        if (!vertical && !dial) gesture.value = gesture.initial;
+        if (vertical) gesture.travel = Math.max(100, gesture.scroller.clientWidth);
+      }
     }
     gesture.x = event.clientX;
     gesture.y = event.clientY;
-    const motion = gesture.precise ? dx : dial ? dx - dy : vertical ? -dy : dx;
+    if (gesture.mode === 'scroll') {
+      gesture.scroller.scrollTop -= dy;
+      return;
+    }
+    if (gesture.mode === 'adjust' && Math.hypot(dx, dy) > 2) {
+      clearTimeout(gesture.hold);
+      gesture.hold = setTimeout(expand, 480);
+    }
+    const motion = gesture.mode === 'precision' || gesture.scroller ? dx : dial ? dx - dy : vertical ? -dy : dx;
     gesture.value = clamp(gesture.value + motion / gesture.travel);
     change(Math.round(gesture.value * Number(input.max)));
-    if (gesture.precise) placeRuler(gesture.x, gesture.y);
+    if (gesture.mode === 'precision') placeRuler(gesture.x);
   });
-  input.addEventListener('lostpointercapture', finish);
-  for (const type of ['pointerup', 'pointercancel']) input.addEventListener(type, finish);
-  input.addEventListener('contextmenu', event => event.preventDefault());
+  element.addEventListener('lostpointercapture', finish);
+  element.addEventListener('pointerup', event => {
+    if (event.pointerId !== gesture?.pointer) return;
+    if (gesture.mode === 'undecided') change(Math.round(gesture.initial * Number(input.max)));
+    finish();
+  });
+  element.addEventListener('pointercancel', finish);
+  element.addEventListener('contextmenu', event => { if (!input.disabled) event.preventDefault(); });
   input.addEventListener('input', () => change(input.valueAsNumber));
   input.addEventListener('keydown', event => {
     const delta = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 }[event.key];

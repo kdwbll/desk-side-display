@@ -6,7 +6,7 @@
       !CSS.supports('clip-path', 'path("M0 0 L1 0 L1 1 Z")')) return;
 
   const selector = '.widget:not(.widget-weather-only), .widget-weather:not([data-shape="round"], [data-shape="capsule"]), ' +
-    '.widget-v2-history-entry, .widget-v2-button, .console-header ~ section, .widget-layout-preview, .page-widget-editor, .lyric-preview';
+    '.widget-v2-history-entry, .widget-v2-button, .widget-precision-ruler, .console-header ~ section, .widget-layout-preview, .page-widget-editor, .lyric-preview';
   const observed = new WeakSet();
 
   function contour(width, height, radius, inset = 0) {

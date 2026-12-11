@@ -51,6 +51,21 @@
   scrollbar-width: thin;
 }
 .widget-placed > .widget .widget-label { padding-inline: .12em; }
+:is(.widget-mixer-list, .widget-v2-history-list, .clipboard-page-card .widget-v2-layout, .widget-placed > .widget) {
+  --widget-scroll-thumb: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--widget-scroll-thumb) transparent;
+}
+:is(.widget-mixer-list, .widget-v2-history-list, .clipboard-page-card .widget-v2-layout, .widget-placed > .widget).widget-scrolling {
+  --widget-scroll-thumb: rgb(255 255 255 / 34%);
+}
+@supports not (scrollbar-color: auto) {
+  :is(.widget-mixer-list, .widget-v2-history-list, .clipboard-page-card .widget-v2-layout, .widget-placed > .widget)::-webkit-scrollbar { width: 4px; }
+  :is(.widget-mixer-list, .widget-v2-history-list, .clipboard-page-card .widget-v2-layout, .widget-placed > .widget)::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--widget-scroll-thumb);
+  }
+}
 .widget.widget-with-history { align-content: start; }
 .widget-placed > .widget-mixer-only {
   grid-template-rows: auto minmax(0, 1fr);
