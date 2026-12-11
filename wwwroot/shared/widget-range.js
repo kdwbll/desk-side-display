@@ -71,12 +71,15 @@ window.createWidgetRange = (style, label, step, change) => {
   }
 
   function scrollContainer() {
+    let mixer;
     for (let candidate = element.parentElement; candidate; candidate = candidate.parentElement) {
-      if (candidate.scrollHeight > candidate.clientHeight + 1 &&
+      if (candidate.scrollHeight > candidate.clientHeight &&
           ['auto', 'scroll'].includes(getComputedStyle(candidate).overflowY)) return candidate;
+      // An edited mixer may briefly fit all its rows. A vertical gesture must still never change its volume.
+      if (candidate.classList.contains('widget-mixer-list')) mixer = candidate;
       if (candidate.classList.contains('widget')) break;
     }
-    return null;
+    return mixer;
   }
 
   element.addEventListener('pointerdown', event => {
@@ -90,8 +93,9 @@ window.createWidgetRange = (style, label, step, change) => {
     const hit = dial ? value : clamp(absolutePosition(event, rect));
     const initial = Math.abs(hit - value) * size <= 10 ? value : hit;
     const scroller = scrollContainer();
+    const scrollScale = scroller?.offsetHeight ? scroller.getBoundingClientRect().height / scroller.offsetHeight : 1;
     gesture = { pointer: event.pointerId, x: event.clientX, y: event.clientY, value: scroller ? value : initial,
-      mode: scroller ? 'undecided' : 'adjust', scroller, initial,
+      mode: scroller ? 'undecided' : 'adjust', scroller, scrollScale: scrollScale || 1, initial,
       travel: dial ? Math.max(100, size * 1.6) : size, hold: setTimeout(expand, 480) };
     if (!scroller && initial !== value) change(Math.round(initial * Number(input.max)));
   });
@@ -114,7 +118,7 @@ window.createWidgetRange = (style, label, step, change) => {
     gesture.x = event.clientX;
     gesture.y = event.clientY;
     if (gesture.mode === 'scroll') {
-      gesture.scroller.scrollTop -= dy;
+      gesture.scroller.scrollTop -= dy / gesture.scrollScale;
       return;
     }
     if (gesture.mode === 'precision') {

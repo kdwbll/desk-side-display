@@ -103,7 +103,12 @@ window.widgetElements = (() => {
 
   function apply(card, settings = {}) {
     const configured = Object.keys(settings).length ? parts(card).filter(part => Object.hasOwn(settings, part.key)) : [];
-    for (const target of card.querySelectorAll('[data-widget-part-placed], [data-widget-part-hidden]')) {
+    const previous = card.querySelectorAll('[data-widget-part-placed], [data-widget-part-hidden]');
+    if (!configured.length && !previous.length) return;
+    // Measuring the natural layout can temporarily remove overflow created by a resized element.
+    const scrolling = [card, ...card.querySelectorAll('.widget-mixer-list, .widget-v2-history-list, .widget-v2-layout')]
+      .flatMap(element => element.scrollTop ? [[element, element.scrollTop]] : []);
+    for (const target of previous) {
       target.removeAttribute('data-widget-part-placed');
       target.removeAttribute('data-widget-part-hidden');
       for (const name of ['--part-translate', '--part-scale']) target.style.removeProperty(name);
@@ -122,6 +127,7 @@ window.widgetElements = (() => {
       target.style.setProperty('--part-translate', `${dx}px ${dy}px`);
       target.style.setProperty('--part-scale', `${area.width * box.width / (1000 * old.width)} ${area.height * box.height / (1000 * old.height)}`);
     }
+    for (const [element, top] of scrolling) if (element.scrollTop !== top) element.scrollTop = top;
   }
 
   function observe(card, getSettings, after = () => {}) {
