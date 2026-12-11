@@ -34,17 +34,14 @@ window.createWidgetRange = (style, label, step, change) => {
     element.style.setProperty('--range-fill', fraction * 100 + '%');
     if (dial) element.style.setProperty('--range-angle', (fraction * 270) + 'deg');
     input.setAttribute('aria-valuetext', text);
+    precision.style.setProperty('--precision-x', fraction * 100 + '%');
     reading.textContent = preciseText;
   }
 
-  function placeRuler(x) {
+  function adjustPrecision(x) {
     const rect = ruler.getBoundingClientRect();
     if (!rect.width) return;
-    const position = clamp((x - rect.left) / rect.width);
-    const card = precision.getBoundingClientRect();
-    precision.style.setProperty('--precision-x', position * 100 + '%');
-    precision.style.setProperty('--precision-label-x', clamp((x - card.left) / card.width) * 100 + '%');
-    precision.style.setProperty('--precision-ticks', (position * rect.width - gesture.value * gesture.travel) + 'px');
+    change(Math.round(clamp((x - rect.left) / rect.width) * Number(input.max)));
   }
 
   function expand() {
@@ -54,9 +51,7 @@ window.createWidgetRange = (style, label, step, change) => {
     precision.style.translate = '0 ' + card.scrollTop + 'px';
     card.append(precision);
     gesture.mode = 'precision';
-    // Keep both the current value and the pointer position when the ruler expands.
-    gesture.travel = Math.max(200, card.getBoundingClientRect().width) * 2.4;
-    placeRuler(gesture.x);
+    // Opening the larger control leaves the existing value in place until the finger moves horizontally.
     precision.getBoundingClientRect();
     precision.classList.add('is-open');
   }
@@ -122,14 +117,17 @@ window.createWidgetRange = (style, label, step, change) => {
       gesture.scroller.scrollTop -= dy;
       return;
     }
+    if (gesture.mode === 'precision') {
+      if (dx) adjustPrecision(gesture.x);
+      return;
+    }
     if (gesture.mode === 'adjust' && Math.hypot(dx, dy) > 2) {
       clearTimeout(gesture.hold);
       gesture.hold = setTimeout(expand, 480);
     }
-    const motion = gesture.mode === 'precision' || gesture.scroller ? dx : dial ? dx - dy : vertical ? -dy : dx;
+    const motion = gesture.scroller ? dx : dial ? dx - dy : vertical ? -dy : dx;
     gesture.value = clamp(gesture.value + motion / gesture.travel);
     change(Math.round(gesture.value * Number(input.max)));
-    if (gesture.mode === 'precision') placeRuler(gesture.x);
   });
   element.addEventListener('lostpointercapture', finish);
   element.addEventListener('pointerup', event => {

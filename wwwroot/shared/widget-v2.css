@@ -183,21 +183,23 @@
 }
 .widget-precision {
   --precision-x: 50%;
-  --precision-label-x: 50%;
   position: absolute;
   inset: 0;
   z-index: 6;
   border-radius: inherit;
   corner-shape: inherit;
   overflow: hidden;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   color: #f5f7ff;
   opacity: 0;
   pointer-events: none;
   transition: opacity 170ms ease;
 }
 .widget-precision.is-open { opacity: 1; }
+.widget:has(> .widget-precision) > :not(.widget-precision) { transition: filter 170ms ease, opacity 170ms ease; }
+.widget:has(> .widget-precision.is-open) > :not(.widget-precision) {
+  filter: blur(7px);
+  opacity: .58;
+}
 .widget-precision-ruler {
   position: absolute;
   top: 57%;
@@ -211,7 +213,7 @@
   scale: 1 .42;
   transition: scale 170ms cubic-bezier(.18, .76, .25, 1);
   background:
-    repeating-linear-gradient(to right, #ffffff40 0 1px, transparent 1px 9px) var(--precision-ticks, 0px) center / auto 65% repeat-x,
+    linear-gradient(to right, #ffffff40 1px, transparent 1px) left center / 5% 65% repeat-x,
     #ffffff18;
 }
 .widget-precision.is-open .widget-precision-ruler { scale: 1 1; }
@@ -227,7 +229,7 @@
 .widget-precision-marker {
   position: absolute;
   inset-block: 22%;
-  left: var(--precision-x);
+  left: clamp(1px, var(--precision-x), calc(100% - 1px));
   width: 2px;
   translate: -50%;
   border-radius: 4px;
@@ -236,7 +238,7 @@
 .widget-precision-reading {
   position: absolute;
   top: 20%;
-  left: clamp(1.85em, var(--precision-label-x), calc(100% - 1.85em));
+  left: clamp(1.85em, var(--precision-x), calc(100% - 1.85em));
   translate: -50% -50%;
   padding: .06em .35em;
   border-radius: .45em;
@@ -246,7 +248,7 @@
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .widget-precision, .widget-precision-ruler { transition: none; }
+  .widget-precision, .widget-precision-ruler, .widget:has(> .widget-precision) > :not(.widget-precision) { transition: none; }
 }
 .widget-control-mute {
   position: relative;
