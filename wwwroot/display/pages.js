@@ -86,6 +86,7 @@ const phonePages = (() => {
   }
 
   function mount(page) {
+    mounted?.stopElements?.forEach(stop => stop());
     if (mounted && pageViews.has(mounted.page)) {
       const scrollable = [grid, strip, ...mounted.tiles.flatMap(({element}) =>
         [element, ...element.querySelectorAll(cardScroll)])];
@@ -126,6 +127,8 @@ const phonePages = (() => {
     main.dataset.pageLabel = [pageName, pageNumber, '共 ' + pages.length + ' 页'].filter(Boolean).join(' · ');
     mounted = view;
     updateTiles();
+    view.stopElements = tiles.flatMap(({ element }, index) => page.widgets[index].elements ?
+      [widgetElements.observe(element, () => page.widgets[index].elements)] : []);
     if (view.scroll?.length || view.weatherMotion?.length) requestAnimationFrame(() => {
       if (view !== mounted) return;
       for (const [element, top] of view.scroll) {

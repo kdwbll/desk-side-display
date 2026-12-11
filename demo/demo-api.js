@@ -231,6 +231,17 @@ export async function createDemo(notify) {
     for (const page of body.pages) {
       for (const widget of page.widgets) {
         const typography = widget.typography;
+        if (widget.elements != null) {
+          const entries = Object.entries(widget.elements);
+          if (typeof widget.elements !== 'object' || Array.isArray(widget.elements) || entries.length > 192 ||
+              entries.some(([key, value]) => {
+                if (!/^[a-z0-9-]{1,80}$/i.test(key) || !value || typeof value !== 'object' ||
+                    (value.hidden != null && typeof value.hidden !== 'boolean')) return true;
+                const box = value.box;
+                return box != null && (![box.x, box.y, box.width, box.height].every(Number.isInteger) ||
+                  box.x < 0 || box.y < 0 || box.width < 1 || box.height < 1 || box.x + box.width > 1000 || box.y + box.height > 1000);
+              })) return error('组件元素的位置和尺寸必须在编辑范围内。');
+        }
         if (typography && ['title', 'body', 'detail'].some(role => {
           const style = typography[role];
           return style && ((style.size != null && (!Number.isInteger(style.size) || style.size < 6 || style.size > 160)) ||

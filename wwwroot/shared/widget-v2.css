@@ -338,6 +338,7 @@
   --glass-rim-light: linear-gradient(135deg, #e4f2ff4f, #edf8ff0b 38%, #bedfff1e);
 }
 .widget-telemetry-heading { display: flex; align-items: center; gap: .45em; min-width: 0; }
+.widget-telemetry-heading:not(:has(> :not([hidden], [data-widget-part-hidden]))) { display: none; }
 .widget-telemetry-heading .widget-label {
   color: var(--card-secondary);
   font-weight: 530;

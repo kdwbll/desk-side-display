@@ -13,7 +13,16 @@ sealed record DisplayWidget(Guid Id, string Type, string Name, string Size, stri
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetPlacement? Placement = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MediaId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Fit = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTypography? Typography = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTypography? Typography = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Dictionary<string, WidgetElementLayout>? Elements = null);
+sealed record WidgetElementLayout(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetElementBox? Box = null);
+sealed record WidgetElementBox(int X, int Y, int Width, int Height)
+{
+    public bool IsValid() => Width is >= 1 and <= 1000 && Height is >= 1 and <= 1000 &&
+        X >= 0 && Y >= 0 && X <= 1000 - Width && Y <= 1000 - Height;
+}
 sealed record WidgetTypography(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTextStyle? Title = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WidgetTextStyle? Body = null,
@@ -145,6 +154,11 @@ sealed class DisplayPages
                 if (widget.Typography is { } typography &&
                     !(ValidTextStyle(typography.Title) && ValidTextStyle(typography.Body) && ValidTextStyle(typography.Detail)))
                     return "组件文字字号须为 6–160 像素，颜色须为六位十六进制色值。";
+                if (widget.Elements is { } elements && (elements.Count > 192 ||
+                    elements.Any(pair => pair.Key.Length is < 1 or > 80 ||
+                        pair.Key.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') ||
+                        pair.Value is null || pair.Value.Box is { } box && !box.IsValid())))
+                    return "组件元素的位置和尺寸必须在编辑范围内。";
                 if (widget.Placement is { } rect)
                 {
                     if (!rect.IsValid()) return "组件位置及尺寸必须在界面范围内。";

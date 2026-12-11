@@ -341,7 +341,7 @@ window.widgetV2 = (() => {
     const progress = block.kind === 'ring' || block.kind === 'progress';
     if (progress) {
       const meter = node('span', block.kind === 'ring' ? 'widget-gauge widget-v2-meter' : 'widget-v2-bar');
-      if (block.kind === 'ring') meter.append(line);
+      if (block.kind === 'ring') meter.append(node('span', 'widget-gauge-graphic'), line);
       meter.setAttribute('role', 'progressbar');
       if (block.label) meter.setAttribute('aria-label', block.label);
       box.append(meter);

@@ -140,6 +140,7 @@ window.widgetLayoutEditor = (() => {
     if (clipboardPage) {
       const tile = tileFor(page.widgets[0]);
       tile.classList.add('clipboard-page-card');
+      tile.dataset.widgetId = page.widgets[0].id;
       sizeObserver.disconnect();
       pixelTools.hidden = true;
       stage.replaceChildren(background(page), tile);

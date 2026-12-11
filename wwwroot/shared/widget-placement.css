@@ -67,6 +67,13 @@
   }
 }
 .widget.widget-with-history { align-content: start; }
+.widget [data-widget-part-hidden] { display: none !important; }
+.widget [data-widget-part-placed] {
+  transform-origin: top left;
+  translate: var(--part-translate, none);
+  scale: var(--part-scale, none);
+}
+.widget [data-widget-part-placed="inline"] { display: inline-block; }
 .widget-placed > .widget-mixer-only {
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;

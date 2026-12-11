@@ -75,7 +75,9 @@
   const typographyFields = [];
   const typographyObserver = new ResizeObserver(() => {
     typographyFields.forEach(read => read());
+    elementEditor.schedule();
   });
+  const elementEditor = createWidgetElementEditor(preview, () => { save.disabled = !dirty(); });
   let layoutTools;
   let pixelTools;
   let resetLayout;
@@ -96,7 +98,16 @@
 
   function updatePreviewTiles() {
     const context = { ...readings, state, now: new Date() };
-    for (const tile of previewTiles) tile.update(context);
+    for (const tile of previewTiles) {
+      tile.update(context);
+      if (tile.widget.elements && !tile.stopElements)
+        tile.stopElements = widgetElements.observe(tile.element, () => tile.widget.elements, elementEditor.schedule);
+      else if (!tile.widget.elements && tile.stopElements) {
+        tile.stopElements();
+        tile.stopElements = undefined;
+      }
+    }
+    elementEditor.schedule();
   }
 
   function refreshReadings() {
@@ -337,6 +348,7 @@
     preview.style.setProperty('--preview-background', page.color);
     layoutTools.hidden = page.widgets.length === 0 || widgetPlacement.isClipboardPage(page);
     resetLayout.disabled = !widgetPlacement.isFree(page);
+    for (const tile of previewTiles) tile.stopElements?.();
     previewTiles = [];
     if (readingsPage !== page.id) {
       readingsPage = page.id;
@@ -344,11 +356,13 @@
     }
     widgetLayoutEditor.render(preview, page, widget => {
       const tile = widget.manifest?.version === 2 ? widgetV2.make(widget) : make(widget);
+      tile.widget = widget;
       previewTiles.push(tile);
       return tile.element;
     }, () => {
       resetLayout.disabled = false;
       save.disabled = !dirty();
+      elementEditor.schedule();
     }, pixelTools);
     preview.prepend(backdrop);
     setWidgetGlass(preview, draft.glassStyle);
@@ -386,6 +400,7 @@
   }
 
   function render() {
+    elementEditor.close();
     renderOrder();
     const page = currentPage();
     const props = node('div', 'page-properties');
@@ -476,6 +491,7 @@
     }, { entries: sizes });
     field(fields, '强调色', widget.color, value => { widget.color = value; }, { type: 'color' });
     editTypography(fields, widget);
+    elementEditor.edit(fields, widget);
     if (widget.type === 'text') field(fields, '内容', widget.text, value => { widget.text = value; }, { max: 160 });
     if (widget.type === 'emoji') field(fields, 'Emoji 内容', widget.text, value => { widget.text = value; },
       { max: 32, placeholder: '按 Win + . 打开表情面板' });

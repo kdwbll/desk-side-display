@@ -143,7 +143,10 @@ window.deskWidgets = (() => {
     const detail = node('span', 'widget-detail');
     const face = node('span', metric ? 'widget-gauge' : 'widget-face');
     if (widget.type === 'metric') face.dataset.metric = metric;
-    if (metric) tile.classList.add('widget-with-gauge');
+    if (metric) {
+      tile.classList.add('widget-with-gauge');
+      face.append(node('span', 'widget-gauge-graphic'));
+    }
     face.append(value);
     tile.append(face);
     if (widget.name.trim()) tile.append(node('span', 'widget-label', widget.name));

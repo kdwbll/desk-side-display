@@ -169,15 +169,20 @@
   width: min(100%, 5.45em);
   aspect-ratio: 1;
   margin-bottom: .12em;
+}
+.widget-gauge-graphic {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 15%, #ffffff17, transparent 65%), #111522aa;
   box-shadow: inset 0 .09em .26em #0005;
+  pointer-events: none;
 }
-.widget-gauge::before {
-  grid-area: 1 / 1;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
+.widget-gauge-graphic::before {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background: conic-gradient(color-mix(in srgb, var(--widget-accent) 60%, white),
     var(--widget-accent) var(--widget-progress), #ffffff1a var(--widget-progress));
@@ -185,6 +190,7 @@
   content: '';
 }
 .widget-gauge .widget-value { grid-area: 1 / 1; font-size: 1.11em; padding-inline: .3em; }
+.widget-gauge > :is(.widget-value, .widget-v2-value) { position: relative; z-index: 1; }
 .widget-gauge[data-metric] { container-type: inline-size; }
 .widget-gauge[data-metric] .widget-value {
   padding: 0;
@@ -194,11 +200,10 @@
   white-space: nowrap;
 }
 .widget-with-gauge .widget-gauge { width: min(90%, 6.6em); }
-.widget-with-gauge .widget-gauge::after {
+.widget-with-gauge .widget-gauge-graphic::after {
   content: '';
-  grid-area: 1 / 1;
-  width: 77%;
-  height: 77%;
+  position: absolute;
+  inset: 11.5%;
   border-radius: 50%;
   background: repeating-conic-gradient(#ffffff58 0 1.6deg, transparent 1.6deg 30deg);
   mask: radial-gradient(farthest-side, transparent 91%, #000 94%);
