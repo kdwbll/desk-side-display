@@ -12,23 +12,23 @@
 
 ## 手机上能看到什么
 
-![《太聪明》专辑封面与示例歌词的逐字高亮](docs/screenshots/native-lyrics.png)
+![《太聪明》专辑封面与示例歌词的逐字高亮](docs/screenshots/native-lyrics-2cccc605.png)
 
 **逐字歌词与专辑流光**。背景从封面提取主色，让色块沿平滑的随机路径移动。高亮用柔和的灰白渐变扫过正在唱的字。每行提前 0.1 秒开始切换，逐字高亮继续跟随校准后的时间戳。上下文延伸到屏幕边缘，透明度和模糊度可调。
 
 | 全屏时钟预设 | 全屏相框预设 |
 | --- | --- |
-| ![时钟模式，横屏中央显示当前时间和日期](docs/screenshots/native-clock.png) | ![相框模式，在蓝灰流光上播放黄色表情 GIF](docs/screenshots/native-photo.png) |
+| ![时钟模式，横屏中央显示当前时间和日期](docs/screenshots/native-clock-046200c8.png) | ![相框模式，在蓝灰流光上播放黄色表情 GIF](docs/screenshots/native-photo-ef387d5b.png) |
 
 时钟和相框可在控制面板按需添加。每个页面都可单独开启专辑流光。
 
-![横屏卡片页包含两张快捷键卡片、音乐播放器、天气、GIF 和番茄钟](docs/screenshots/android-widget-dashboard.png)
+![横屏卡片页包含两张快捷键卡片、音乐播放器、天气、GIF 和番茄钟](docs/screenshots/native-cards-d7cfd2c4.png)
 
 **自定义卡片**。手机左右滑动切页，每页最多 8 张卡片，总计最多 10 页。可添加天气、音乐、快捷键、便签、时钟、图片和 GIF 等卡片。启用相应权限后，点击便签可在 Windows 桌面新建并打开 TXT，点击快捷键卡片可发送预设的按键。切回页面时，天气和剪贴板会直接显示上次的内容，再按各自的间隔刷新。
 
 | 硬件监控 | 剪贴板历史 |
 | --- | --- |
-| ![三个硬件仪表、磁盘读写、网络速率、应用混音器和音量旋钮](docs/screenshots/hardware-dashboard.png) | ![流光背景上的独立剪贴板页面，卡片四边等距，列表显示示例文本](docs/screenshots/android-clipboard.png) |
+| ![三个硬件仪表、磁盘读写、网络速率、应用混音器和音量旋钮](docs/screenshots/native-hardware-c570c12f.png) | ![流光背景上的独立剪贴板页面，卡片四边等距，列表显示示例文本](docs/screenshots/native-clipboard-5a651edf.png) |
 
 硬件监控可显示 Windows 的实时读数。剪贴板历史支持文本、图片和文件名，启用组件动作后可点选条目粘贴到 Windows。截图中的天气、硬件读数和剪贴板均为模拟数据。
 
@@ -36,7 +36,7 @@
 
 Windows 控制台已改用顶部导航，右上角可切换深浅主题。点「编辑布局」进入工作区，在预览中点选卡片即可展开对应的组件设置。窗口较窄时，设置会移到预览下方。
 
-![Windows Native 控制台的顶部导航、页面顺序、横屏预览和小组件编辑区](docs/screenshots/windows-widget-layout.png)
+![Windows Native 控制台的顶部导航、页面顺序、横屏预览和小组件编辑区](docs/screenshots/native-panel-e52c8e2d.png)
 
 - **界面与小组件**把页面顺序和横屏预览放在同一区域。可直接拖动、缩放和吸附对齐卡片，或输入像素宽高，保存后同步到手机。
 - **组件数据源与权限**用于设置天气地点，启用便签等组件动作，以及配置剪贴板历史、窗口信息和自定义数据源。也可使用 AI 生成可导入的 JSON 组件。 [小组件规范](docs/widget-api.md)
