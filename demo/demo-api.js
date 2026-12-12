@@ -60,14 +60,14 @@ function saveImage(form, types) {
 export async function createDemo(notify) {
   let layout = await initialLayout();
   const media = new Map(Object.entries(samples));
-  let preferences = { mode: 'photo', idle: 'clock' };
+  let preferences = { mode: 'auto', idle: 'clock' };
   let musicSource = 'auto';
   let appearance = { ...defaultAppearance };
   let presets = appearancePresets();
   let sources = { actions: true, clipboard: true, notifications: false, window: false, interfaces: [], apps: {} };
   let sourcesRevision = 0;
   let displayRevision = 0;
-  let wallpaper = samples.mountain;
+  let wallpaper = samples.smile;
   const systemVolume = { percent: 62, muted: false };
   const microphone = { percent: 76, muted: false };
   const mixer = [
@@ -75,6 +75,10 @@ export async function createDemo(notify) {
     { id: 'F021F021F021F021F021F021', name: 'Microsoft Edge', percent: 35, muted: false },
     { id: 'F022F022F022F022F022F022', name: '系统声音', percent: 20, muted: true }
   ];
+  const history = ['欢迎体验桌面副屏', '明天 10:30 · 项目讨论', 'https://github.com/kdwbll/desk-side-display',
+    '给旧手机换个新用途', '计时 25 分钟'].map((text, index) => ({
+    id: 'demo-' + index, kind: 'text', text, copiedAt: new Date(Date.now() - index * 180000).toISOString()
+  }));
   const now = performance.now();
   const players = {
     apple: { trackIndex: 0, playing: true, anchor: now, lastPlaying: now, position: 6790 },
@@ -126,7 +130,11 @@ export async function createDemo(notify) {
     for (const player of Object.values(players)) {
       if (!player.playing) continue;
       player.lastPlaying = now;
-      if (positionAt(player, now) >= durationMs) transport(player, 'next', now);
+      // Loop the selected sample until the visitor explicitly changes tracks.
+      if (positionAt(player, now) >= durationMs) {
+        player.position = 0;
+        player.anchor = now;
+      }
     }
     const source = selectedSource();
     const player = players[source];
@@ -143,7 +151,7 @@ export async function createDemo(notify) {
       canSeek: Boolean(player) };
     return {
       mode, displayRevision, musicSource: source,
-      song: track ? { id: track.id, title: track.title, artist: '桌面副屏演示' } : null,
+      song: track ? { id: track.id, title: track.title, artist: track.artist ?? '桌面副屏演示' } : null,
       media: track ? { id: source + ':' + track.id, title: track.title, cover: track.cover,
         positionMs: positionAt(player, now), durationMs, canSeek: true, isVideo: false } : null,
       playing: player?.playing ?? false, rate: 1, positionMs: player ? positionAt(player, now) : null,
@@ -172,9 +180,7 @@ export async function createDemo(notify) {
       'microphone.percent': microphone.percent, 'microphone.muted': microphone.muted, 'audio.mixer': mixer,
       'clipboard.sequence': sources.clipboard ? 1 : null,
       'clipboard.text': sources.clipboard ? '欢迎体验桌面副屏' : null,
-      'clipboard.history': sources.clipboard ? [
-        { id: 'demo-text', kind: 'text', text: '欢迎体验桌面副屏', copiedAt: '2026-01-01T10:00:00Z' }
-      ] : []
+      'clipboard.history': sources.clipboard ? history : []
     };
   }
 

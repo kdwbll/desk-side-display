@@ -61,6 +61,12 @@ function slide(key) {
 previous.addEventListener('click', () => slide('ArrowLeft'));
 next.addEventListener('click', () => slide('ArrowRight'));
 
+// Match the phone's CSS viewport so explicit font sizes and pixel edits scale together.
+new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  phone.style.transform = 'scale(' + width / 873 + ',' + height / 393 + ')';
+}).observe(phone.parentElement);
+
 phone.addEventListener('load', () => {
   const screen = phone.contentDocument.querySelector('main');
   if (!screen) return;

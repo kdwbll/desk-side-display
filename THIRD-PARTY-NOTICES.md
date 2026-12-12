@@ -30,7 +30,9 @@
 
 ## 文档配图
 
-[桌面布置图](docs/screenshots/desk-setup.jpg)和 [README 封面](docs/screenshots/demo-device.jpg)使用 kdwbll 提供的实拍照片，手机屏幕叠加项目的原创演示画面。原照片相关权利由拍摄者保留，配图经授权在项目文档中展示。
+[桌面布置图](docs/screenshots/desk-setup.jpg)和 [README 封面](docs/screenshots/native-desk.png)使用 kdwbll 提供的实拍照片。屏幕画面取自在线演示。
+
+在线演示和文档截图使用项目作者提供的陈绮贞《太聪明》对应的专辑封面及黄色表情 GIF。两份素材的权利归各自权利人所有，项目的 MIT 许可不覆盖这些图片。演示使用原创示例文字，不包含歌曲录音和原曲歌词。
 
 ## Stringers · Native
 

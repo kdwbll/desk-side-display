@@ -1,36 +1,40 @@
 # 桌面副屏 · Desk Side Display
 
-用 USB 把闲置的安卓手机变成横屏桌面摆件。Windows 上播放 Apple Music 或网易云音乐时，手机显示专辑封面和歌词。平时可以滑到时钟、相框、硬件监控，或自己排版的卡片页面。
+把闲置手机横放在显示器下方，听歌时看逐字歌词，工作时调应用音量、开番茄钟、查剪贴板。安卓支持 USB 和无线连接，iPhone 可通过同一局域网扫码连接。
 
-[下载 Windows 版](https://github.com/kdwbll/desk-side-display/releases/latest) · [在线体验](https://kdwbll.github.io/desk-side-display/) · [使用说明](使用说明.md) · [参与贡献](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+[下载安卓版 · Windows x64](https://github.com/kdwbll/desk-side-display/releases/latest) · [下载 iPhone 预览版 · Windows x64](https://github.com/kdwbll/desk-side-display/releases/tag/v0.5.0-iphone.1) · [在线体验](https://kdwbll.github.io/desk-side-display/) · [使用说明](使用说明.md) · [参与贡献](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
 
-[![手机横放在显示器下方的支架上，屏幕显示专辑流光与逐字歌词](docs/screenshots/demo-device.jpg)](https://kdwbll.github.io/desk-side-display/)
+[![横放的手机展示《太聪明》专辑流光、天气、快捷键、GIF 和番茄钟](docs/screenshots/native-desk.png)](https://kdwbll.github.io/desk-side-display/)
 
-点击上图打开在线演示。可以左右切页、操作卡片，也能在网页控制面板调整歌词外观和组件布局。演示静音，Windows 动作在网页内模拟。桌面场景使用实拍照片，屏幕内为当前版本的演示画面。
+**[在线体验](https://kdwbll.github.io/desk-side-display/)** 使用一套实际手机布局，共 6 页、14 张卡片。先看《太聪明》封面提取的蓝灰色流光，再向左滑到第 4 页试试混音器和音量旋钮，第 5 页可操作播放器和番茄钟。想改布局，打开下方「界面与小组件」，拖动卡片后点击「保存界面」。
+
+网页演示静音，使用原创示例歌词和模拟数据。调整音量、按快捷键或点剪贴板只会影响本次体验。下载安装后，副屏跟随自己的音乐和设置，升级会保留已有布局。
 
 ## 手机上能看到什么
 
-![横屏歌词页左侧显示封面和曲名，右侧的当前句高亮扫过「我」字，屏幕边缘露出更多歌词](docs/screenshots/android-lyrics.webp)
+![《太聪明》专辑封面与示例歌词的逐字高亮](docs/screenshots/native-lyrics.png)
 
 **逐字歌词与专辑流光**。背景从封面提取主色，让色块沿平滑的随机路径移动。高亮用柔和的灰白渐变扫过正在唱的字。每行提前 0.1 秒开始切换，逐字高亮继续跟随校准后的时间戳。上下文延伸到屏幕边缘，透明度和模糊度可调。
 
 | 全屏时钟预设 | 全屏相框预设 |
 | --- | --- |
-| ![时钟模式，横屏中央显示当前时间和日期](docs/screenshots/android-clock.webp) | ![相框模式，横屏显示群山与落日](docs/screenshots/android-photo.webp) |
+| ![时钟模式，横屏中央显示当前时间和日期](docs/screenshots/native-clock.png) | ![相框模式，在蓝灰流光上播放黄色表情 GIF](docs/screenshots/native-photo.png) |
 
 时钟和相框可在控制面板按需添加。每个页面都可单独开启专辑流光。
 
-![横屏卡片页包含两张快捷键卡片、音乐播放器、天气、GIF 和便签](docs/screenshots/android-widget-dashboard.png)
+![横屏卡片页包含两张快捷键卡片、音乐播放器、天气、GIF 和番茄钟](docs/screenshots/android-widget-dashboard.png)
 
 **自定义卡片**。手机左右滑动切页，每页最多 8 张卡片，总计最多 10 页。可添加天气、音乐、快捷键、便签、时钟、图片和 GIF 等卡片。启用相应权限后，点击便签可在 Windows 桌面新建并打开 TXT，点击快捷键卡片可发送预设的按键。切回页面时，天气和剪贴板会直接显示上次的内容，再按各自的间隔刷新。
 
 | 硬件监控 | 剪贴板历史 |
 | --- | --- |
-| ![四张圆环卡片显示 CPU、GPU、内存和 GPU 温度的示例读数](docs/screenshots/hardware-dashboard.png) | ![流光背景上的独立剪贴板页面，卡片四边等距，列表显示示例文本](docs/screenshots/android-clipboard.png) |
+| ![三个硬件仪表、磁盘读写、网络速率、应用混音器和音量旋钮](docs/screenshots/hardware-dashboard.png) | ![流光背景上的独立剪贴板页面，卡片四边等距，列表显示示例文本](docs/screenshots/android-clipboard.png) |
 
-硬件监控可显示 Windows 的实时读数。剪贴板历史支持文本、图片和文件名，启用组件动作后可点选条目粘贴到 Windows。上图中的歌词、封面、照片、天气、硬件读数和剪贴板内容均为演示数据。
+硬件监控可显示 Windows 的实时读数。剪贴板历史支持文本、图片和文件名，启用组件动作后可点选条目粘贴到 Windows。截图中的天气、硬件读数和剪贴板均为模拟数据。
 
-## Windows 控制面板
+## Native 控制台 · v0.5.0
+
+Windows 控制台已改用顶部导航，右上角可切换深浅主题。点「编辑布局」进入工作区，在预览中点选卡片即可展开对应的组件设置。窗口较窄时，设置会移到预览下方。
 
 ![Windows Native 控制台的顶部导航、页面顺序、横屏预览和小组件编辑区](docs/screenshots/windows-widget-layout.png)
 
@@ -40,9 +44,9 @@
 - **音乐播放**可在 Apple Music 和网易云音乐之间选择。只有一款在播放时可自动跟随，两款都在播放时提示选源。手机歌词、封面和播放按钮都跟随所选来源。
 - **歌词进度**优先使用播放器上报的时间轴。网易云只提供曲目信息时，可按匹配到的总时长估算进度。需要网易云实时时间轴时，可使用 BetterNCM + InfLink-rs。 [播放源与歌词说明](使用说明.md#播放源与歌词)
 
-![两款播放器同时播放时，控制面板在播放源下拉菜单旁提示手动选择](docs/screenshots/windows-dual-music.png)
+![音乐播放页展示播放进度、切歌按钮、播放源和歌词校准](docs/screenshots/native-music.png)
 
-![歌词外观实时预览及流光速度、色块过渡和外观预设](docs/screenshots/windows-control.png)
+![歌词外观实时预览及流光速度、色块过渡和外观预设](docs/screenshots/native-appearance.png)
 
 ## 快速开始
 
