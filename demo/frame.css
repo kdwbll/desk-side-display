@@ -1,4 +1,5 @@
-html[data-demo="control"] { color-scheme: dark; }
+html[data-demo="control"] { color-scheme: normal; }
+html[data-demo="control"] .studio-inspector { max-height: none; }
 html[data-demo="control"] main { display: block; width: 100%; padding: 16px; }
 html[data-demo="control"] :is(.console-header, .console-rail) { display: none; }
 html[data-demo="control"] main > section { margin: 0; border: 0; padding: 0; background: transparent; border-radius: 0; }

@@ -32,6 +32,11 @@ function selectTab(tab) {
   tabPanel.setAttribute('aria-labelledby', selected.id);
   const sections = panel.contentDocument?.querySelectorAll('main > section');
   for (const section of sections ?? []) section.hidden = section.getAttribute('aria-labelledby') !== selected.dataset.panel;
+  const main = panel.contentDocument?.querySelector('main');
+  if (main) {
+    main.dataset.view = selected.dataset.panel.replace(/-heading$/, '');
+    panel.contentWindow.dispatchEvent(new panel.contentWindow.Event('resize'));
+  }
   resizePanel();
 }
 
@@ -71,6 +76,10 @@ panel.addEventListener('load', () => {
   const main = panel.contentDocument.querySelector('main');
   if (!main) return;
   panel.contentDocument.getElementById('music-heading').textContent = '模拟播放';
+  main.querySelector('.native-edit')?.addEventListener('click', event => {
+    event.preventDefault();
+    selectTab(document.getElementById('tab-pages'));
+  });
   selectTab(selected);
   new ResizeObserver(resizePanel).observe(main);
 });

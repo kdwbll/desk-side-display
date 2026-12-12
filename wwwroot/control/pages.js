@@ -137,6 +137,10 @@
   function updateScene() {
     if (!draft) return;
     setViewport(state?.control?.viewport);
+    const resolution = detail.querySelector('.studio-resolution');
+    const viewport = state?.control?.viewport;
+    const size = viewport ? viewport.width + ' × ' + viewport.height + ' px' : '';
+    if (resolution && resolution.textContent !== size) resolution.textContent = size;
     updatePreviewTiles();
     const page = currentPage();
     const scene = preview.querySelector('.layout-preview-scene');
@@ -312,6 +316,9 @@
       const name = page.name.trim() || '第 ' + (index + 1) + ' 页';
       const open = button(name, () => { selected = page.id; render(); });
       open.className = 'select-page';
+      open.dataset.kind = page.kind;
+      open.dataset.count = page.widgets.length;
+      open.title = name;
       open.setAttribute('aria-pressed', String(page.id === selected));
       const move = direction => {
         const next = index + direction;
@@ -459,8 +466,16 @@
     const gestures = node('span', 'detail', '拖动移动 · 拉边框缩放 · 按 ');
     gestures.append(node('kbd', '', 'Alt'), ' 暂停吸附');
     layoutTools.append(gestures, resetLayout);
-    detail.replaceChildren(node('h3', '', '横屏预览'), previewAnchor, layoutTools, pixelTools, props, toolbar,
-      ...page.widgets.map(widget => editWidget(page, widget)));
+    const canvas = node('div', 'studio-canvas');
+    const caption = node('div', 'studio-caption');
+    caption.append(node('h3', '', '横屏预览'), node('span', 'studio-resolution'));
+    canvas.append(caption, previewAnchor, layoutTools, pixelTools, props);
+    const inspector = node('div', 'studio-inspector');
+    const heading = node('div', 'studio-caption');
+    heading.append(node('h3', '', '小组件'), toolbar.lastElementChild);
+    inspector.append(heading, toolbar, ...page.widgets.map(widget => editWidget(page, widget)));
+    detail.replaceChildren(canvas, inspector);
+    if (!page.widgets.length) inspector.append(node('p', 'no-widgets', '在上方选择组件，添加到这一页。'));
     if (page.widgets.length === 1) detail.querySelector('.page-widget-editor').open = true;
     refreshPreview();
     permission.checked = draft.shortcutsEnabled;
@@ -471,9 +486,13 @@
 
   function editWidget(page, widget) {
     const box = node('details', 'page-widget-editor');
+    box.dataset.widget = widget.id;
+    box.dataset.kind = widget.manifest?.blocks?.[0]?.kind ?? widget.type;
     const description = () => {
       const type = kinds[widget.type];
-      const name = widget.name.trim() || type;
+      const names = { mixer: '应用混音器', volume: '音量控制', weather: '天气', seek: '播放进度',
+        clipboard: '剪贴板', microphone: '麦克风', timer: '倒计时' };
+      const name = widget.name.trim() || names[box.dataset.kind] || widget.manifest?.name || type;
       const detail = widget.type === 'shortcut' ? widget.keys : type;
       return detail && detail !== name ? [name, detail].join(' · ') : name;
     };
@@ -681,7 +700,7 @@
       draft = next.layout;
       pageLimit = next.maxPages;
       original = JSON.stringify(draft);
-      if (!draft.pages.some(page => page.id === selected)) selected = draft.pages[0].id;
+      if (!draft.pages.some(page => page.id === selected)) selected = (draft.pages.find(page => page.widgets.length) ?? draft.pages[0]).id;
       render();
       status.textContent = '';
     } catch (error) { status.textContent = error.message; }
@@ -696,7 +715,7 @@
     selected = crypto.randomUUID().replaceAll('-', '');
     draft.pages.push({ id: selected, kind: 'custom', name: '我的界面', color: '#151621', widgets: [] });
     render();
-    detail.querySelector('input')?.focus();
+    detail.querySelector('.page-properties input')?.focus();
   });
   presetSelect.addEventListener('change', () => { presetAdd.disabled = !presetSelect.value; });
   presetAdd.addEventListener('click', () => {

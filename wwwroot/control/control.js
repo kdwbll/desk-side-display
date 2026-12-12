@@ -195,7 +195,6 @@ function render() {
   const allowed = { previous: status.canPrevious, toggle: status.canToggle, next: status.canNext };
   for (const button of playback) {
     button.disabled = busy || !allowed[button.dataset.playback];
-    if (button.dataset.playback === 'toggle') button.textContent = state.playing ? '暂停' : '播放';
   }
 }
 
